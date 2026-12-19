@@ -1,6 +1,6 @@
 # FORJA · Agente de desenvolvimento integrado
 
-Abra [o Nexus com a FORJA](http://127.0.0.1:8030/) e entre em **Planejamento anual**. Use o botão **FORJA** no cabeçalho. A cópia usa dados fictícios e permite testar mudanças sem tocar no projeto original. Para iniciar o laboratório, use `powershell.exe -NoProfile -File .\agent\start-nexus.ps1` na raiz. Veja [instalação, testes e integração em outros aplicativos](agent/README.md) e [o inventário do Nexus 2.0](docs/NEXUS2-inventario.md).
+Consulte a [especificação vigente](Forja_master_spec.md) e o [guia de integração](agent/README.md). A revisão do novo Nexus desktop usa o agente externo. O laboratório integrado anterior e seu inventário são históricos.
 
 ## Studio local anterior
 

@@ -48,4 +48,6 @@ Ainda faltam criação autônoma de novos especialistas por IA, edição geral d
 
 ## Critérios de entrega
 
+O piloto externo em `agent/pilots/anual.py` foi usado na reconstrução de 19/12. A FORJA selecionou quatro analisadores, inspecionou sete arquivos e seis tabelas, propôs o título do cabeçalho e gerou uma alteração reversível. O Qwen local sugeriu verificar a exclusão do volume do site da previsão. A implementação das regras de negócio e a execução dos testes ficaram a cargo do desenvolvedor. O painel do laboratório anterior foi desligado.
+
 Cada alteração funcional deve atualizar a especificação do produto afetado, registrar testes e limitações, preservar integração opcional e demonstrar que a aplicação opera sem o agente. Uma tarefa só pode ser declarada concluída com evidência correspondente.

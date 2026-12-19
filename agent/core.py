@@ -34,7 +34,7 @@ def readfile(root, name):
     if (
         not path.is_relative_to(root.resolve())
         or path.suffix
-        not in (".tsx", ".ts", ".jsx", ".js", ".py", ".vue", ".html", ".css")
+        not in (".tsx", ".ts", ".jsx", ".js", ".py", ".vue", ".html", ".css", ".sql")
         or not path.is_file()
     ):
         raise ValueError("Arquivo indisponível")

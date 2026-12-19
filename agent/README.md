@@ -1,6 +1,12 @@
 # FORJA dentro de uma aplicação
 
-## Primeira experiência no Nexus
+## Aplicação atual
+
+O novo Nexus é independente e desktop. Durante a reconstrução use o piloto externo `pilots/anual.py` com os diretórios de fontes do projeto montados para leitura em /project/backend e /project/frontend e uma pasta de saída para patches em /output. A execução requer Python com FastAPI e o diretório agent no PYTHONPATH. A revisão consulta as fontes, usa uma cópia temporária para experimentar o título e pede um teste ao modelo local. O painel integrado permanece opcional.
+
+## Experiência histórica no Nexus anterior
+
+Os passos de laboratório e o script start-nexus.ps1 abaixo dependem do checkout anterior do Nexus, commit a5ab081. Não devem ser executados contra o novo projeto.
 
 Acesse [o laboratório local](http://127.0.0.1:8030/), abra **Planejamento anual** e clique em **FORJA** no cabeçalho. No celular, procure o botão verde com o símbolo F. A indicação **Dados fictícios** identifica a cópia.
 
