@@ -1,0 +1,39 @@
+{
+  "name": "Nexus 2.0",
+  "mount": ".topbar-tools",
+  "current": ".sidebar-nav [aria-current=page]",
+  "labelAttribute": "title",
+  "theme": {"accent":"#17785c","ink":"#12324a","font":"Segoe UI, Arial, sans-serif"},
+  "screens": {
+    "planning": {
+      "label": "Planejamento anual",
+      "title": {"file":"src/App.tsx","anchor":"? 'Planejamento anual'"},
+      "question": "Como o forecast usa os relatórios 150 e 629?",
+      "rules": [
+        ["forecast|previs|demanda|volume|150|629","O portfólio considera movimentações positivas do 150 e do 629. A previsão de 12 meses usa a quantidade pedida do 150. Somar vendas do site agora poderia contar a mesma venda duas vezes.","backend/app/modules/planning/application/service.py","def _eligible_portfolio_codes"],
+        ["risco|revis|falha|lacuna|audit|zero|qualidade|refator","A série preenche meses sem volume com zero. Antes de interpretar um mês como demanda zero, confira se todas as datas do relatório 150 foram processadas. Recomendo um teste que diferencie uma carga ausente de um mês completo sem vendas.","backend/app/modules/planning/application/service.py","def _monthly_values"],
+        ["orcamento|aprova|versao|cenario","Aprovar o portfólio libera a previsão. O cálculo cria um orçamento em rascunho. Para aprovar o orçamento, a versão do portfólio e a previsão devem continuar atuais.","backend/app/modules/planning/application/service.py","def _ensure_budget_is_current"]
+      ],
+      "files": ["frontend/src/features/planning/AnnualPlanningPanel.tsx","backend/app/modules/planning/application/service.py","backend/app/modules/planning/application/forecasting.py","backend/app/api/v1/routes/planning.py","backend/tests/modules/planning/test_annual_planning_service.py","backend/app/models.py"]
+    },
+    "extraction": {
+      "label":"Extrações",
+      "title":{"file":"src/App.tsx","anchor":": 'Extrações'"},
+      "question":"O que acontece se a extração falhar?",
+      "rules":[
+        ["excel|planilha|xlsx|paletiza","A importação preserva o XLSX e lê a aba Plano de paletização. O limite é 25 MiB, 100 mil linhas e 64 colunas. O vínculo com os SKUs do relatório 152 ainda precisa de uma regra.","backend/app/modules/bronze/application/padronizacao_import.py","PADRONIZACAO_SHEET_NAME"],
+        ["extracao|falh|fila|worker|partic|gobi|relatorio","Há 16 relatórios. O processamento temporal usa tarefas por data. Uma publicação incompleta preserva a partição válida anterior. Confira as tentativas e as datas com falha antes de repetir uma carga.","backend/app/modules/bronze/application/extraction_worker.py","class ExtractionWorker"]
+      ],
+      "files":["frontend/src/features/extractions/ExtractionPanel.tsx","backend/app/modules/bronze/application/catalog.py","backend/app/modules/bronze/application/extraction_worker.py","backend/app/modules/bronze/application/padronizacao_import.py","backend/app/modules/bronze/infrastructure/persistence/extraction_run_repository.py","backend/app/modules/bronze/infrastructure/persistence/padronizacao_import_repository.py","backend/tests/modules/bronze/test_extraction_worker.py","backend/app/models.py"]
+    },
+    "validation": {
+      "label":"Validação de dados",
+      "title":{"file":"src/App.tsx","anchor":"? 'Validação de dados'"},
+      "question":"Como conferir os dados antes de exportar para Excel?",
+      "rules":[
+        ["valid|confer|export|excel|qualidade","Selecione o relatório e o período, confira a contagem e percorra as páginas da prévia. A exportação leva o período selecionado. A planilha de Padronização possui um fluxo próprio de importação.","frontend/src/features/validation/ValidationPanel.tsx","getDatasetExportUrl"]
+      ],
+      "files":["frontend/src/features/validation/ValidationPanel.tsx","backend/app/modules/bronze/application/datasets.py","backend/app/api/v1/routes/datasets.py","backend/app/modules/bronze/infrastructure/persistence/dataset_repository.py","backend/tests/api/test_validation_api.py","backend/app/models.py"]
+    }
+  }
+}
