@@ -91,8 +91,8 @@ def plan(snapshot, basis):
         add_gross(r,"commercial",r["sku"]+"/"+r["due"])
     for r in data["commitments"]:
         add_gross(r,"existing_op_commitment",r["op_id"])
-    for key in ("production","confirmed_receipts"):
-        for r in data[key]:
+    for key in ("production","confirmed_receipts","conditional_receipts"):
+        for r in data.get(key,[]):
             d = parse_day(r["due"])
             if d < first:
                 alerts.append({"type":"overdue_supply_excluded","sku":r["sku"],"date":r["due"],"ref":r["id"]})
@@ -154,13 +154,14 @@ def plan(snapshot, basis):
             events = gross[sku,d]
             existing = sum_events([e for e in events if e["origin"]!="proposed_parent"])
             all_demand = sum_events(events)
-            firm = sum_events(committed_in[sku,d])
+            conditional = sum_events([e for e in committed_in[sku,d] if e["origin"]=="conditional_receipts"])
+            firm = sum_events(committed_in[sku,d])-conditional
             suggestions = sum_events(proposed_in[sku,d])
-            base += firm-existing
-            exposure += firm-all_demand
-            ideal += firm+suggestions-all_demand
+            base += firm+conditional-existing
+            exposure += firm+conditional-all_demand
+            ideal += firm+conditional+suggestions-all_demand
             daily.append({"date":d.isoformat(),"existing_demand":existing,"dependent_new_demand":all_demand-existing,
-                          "confirmed_receipts":firm,"proposed_receipts":suggestions,
+                          "confirmed_receipts":firm,"conditional_receipts":conditional,"proposed_receipts":suggestions,
                           "baseline":base,"exposure":exposure,"ideal":ideal,
                           "demand_sources":list(events),"receipt_sources":list(committed_in[sku,d]),
                           "proposal_sources":list(proposed_in[sku,d])})
@@ -175,6 +176,7 @@ def plan(snapshot, basis):
                        "max_exposure_deficit":max(ZERO,-min(r["exposure"] for r in daily))}
     return {"company_id":snapshot["company_id"],"snapshot_date":first.isoformat(),"horizon_end":last.isoformat(),
             "profile_hash":snapshot["profile_hash"],"day_basis":basis,"status":"requirements_only",
+            "conditional_receipts":list(data.get("conditional_receipts",[])),
             "proposals":sorted(proposals,key=lambda r:(r["need_date"],r["sku"])),
             "inventory":ledger,"alerts":alerts,
             "limitations":["Capacidade infinita; sem sequenciamento ou confirmação de materiais.",

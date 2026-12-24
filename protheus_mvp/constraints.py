@@ -56,6 +56,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
     first_s,last_s = first.isoformat(),last.isoformat()
     days = [(first+timedelta(days=i)).isoformat() for i in range((last-first).days+1)]
     data = snapshot["data"]
+    require(planning.get("conditional_receipts",[])==data.get("conditional_receipts",[]),"Hipóteses de recebimento incompatíveis")
     products = data["products"]
     jobs = {}
     by_start = defaultdict(list)
@@ -69,7 +70,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
     for r in data["demand"]:
         if r["due"]<=last_s:
             commercial[max(first_s,r["due"])].append(r)
-    for r in data["confirmed_receipts"]:
+    for r in data["confirmed_receipts"]+data.get("conditional_receipts",[]):
         if first_s<=r["due"]<=last_s:
             supply[r["due"]].append((r["sku"],r["quantity"],r["id"]))
     for p in planning["proposals"]:
@@ -182,10 +183,10 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                  "target_minutes":target_load[res,d],"allocated_minutes":used[res,d],
                  "overload_minutes":max(ZERO,target_load[res,d]-available)}
                 for (res,d),available in sorted(calendar.items()) if first_s<=d<=last_s]
-    return {"company_id":snapshot["company_id"],"scenario":"conditional_purchases" if include_proposed_purchases else "confirmed_only",
+    return {"company_id":snapshot["company_id"],"scenario":("conditional_existing_and_new" if include_proposed_purchases else "conditional_existing_only") if data.get("conditional_receipts") else ("conditional_purchases" if include_proposed_purchases else "confirmed_only"),
             "orders":[{**{k:v for k,v in job.items() if k not in ("materials","priority","unsupported_commitment_dates")},**results[key]}
                       for key,job in sorted(jobs.items())],
-            "purchase_scenario":purchase_scenario,"capacity":capacity,"inventory":inventory,
+            "purchase_scenario":purchase_scenario,"conditional_receipts":list(data.get("conditional_receipts",[])),"capacity":capacity,"inventory":inventory,
             "limitations":["Triagem de datas fixas: não reprograma OPs bloqueadas.",
                            "Uma operação por produto, carga integral e setup no dia de início; sem sequenciamento intradiário.",
                            "Recebimentos no início do dia, atendimento comercial antes da fabricação; OP existente tem prioridade.",
