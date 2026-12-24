@@ -15,9 +15,11 @@ from constraints import read_capacity, screen
 from supply_scenarios import evaluate
 from history import reconcile
 from order_review import lifecycle, review, LABELS
+from manual import CHAPTERS, REFERENCES, TABLES, catalog
+from oracle import answer
 
 COMPANIES={"empresa_a":"Indústria Alfa · MTS","empresa_b":"Indústria Beta · MTO"}
-VIEWS={"overview":"Visão geral","purchases":"Compras","production":"PCP","stock":"Estoque","history":"Histórico","settings":"Configuração"}
+VIEWS={"overview":"Visão geral","purchases":"Compras","production":"Produção","stock":"Estoque","history":"Histórico","settings":"Origem dos dados","manual":"Manual","oracle":"Oráculo"}
 SCENARIOS={"confirmed_only":"Somente compras confirmadas","new_purchases_only":"Novas compras (hipótese)","negotiation_only":"Negociação (hipótese)","negotiation_and_residual_new":"Negociação + compras (hipótese)"}
 STATUS={"passes_fixed_date_screen":"Passou na triagem","blocked":"Bloqueada","outside_horizon":"Fora do horizonte",
         "production_open":"Liberada / aberta","production_planned":"Planejada sem explosão","purchase_confirmed":"Compra confirmada",
@@ -84,8 +86,46 @@ def reasons(row):
         parts.append(label)
     return "; ".join(parts) or "—"
 
+def chapter_html(key):
+    title,body,refs=CHAPTERS[key]
+    links="".join('<li><a rel="noreferrer" href="'+esc(REFERENCES[r][1])+'">'+esc(REFERENCES[r][0])+'</a></li>' for r in refs)
+    return '<article class="chapter" id="'+esc(key)+'"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p>'+("<ul>"+links+"</ul>" if links else "")+"</article>"
+
+def source_panel(profile,keys,company,scenario,sku):
+    rows=[]
+    for alias in keys:
+        if alias=="SBZ" and profile["roles"]["product_parameters_source"]!="SBZ":
+            continue
+        info=TABLES[alias]
+        cfg=profile["tables"][alias]
+        rows.append((info[0],cfg["source"],info[2],info[1],info[3]))
+    return section("De onde veio esta informação?",table(["Origem","Tabela física da demonstração","Uso","Quem confere","Onde conferir"],rows)+
+        '<p><a href="'+esc(query(company,"settings",scenario,sku))+'">Ver todos os campos e requisitos</a> · <a href="'+esc(query(company,"manual",scenario,sku))+'">Ler o manual</a></p>',
+        "Confira na rotina autorizada do ERP; nunca corrija diretamente a tabela.")
+
+def bars(rows,maximum=None):
+    maximum=max([Decimal(str(v)) for _,v,_ in rows]+[Decimal(1)]) if maximum is None else max(Decimal(str(maximum)),Decimal(1))
+    return '<div class="bars">'+"".join('<div class="barlabel"><span>'+esc(label)+'</span><strong>'+esc(fmt(v))+'</strong></div><div class="track"><div class="fill '+esc(style)+'" style="width:'+str(float(min(Decimal(100),max(Decimal(0),Decimal(str(v))*100/maximum))))+'%"></div></div>' for label,v,style in rows)+"</div>"
+
+def scenario_bars(screens):
+    return bars([(SCENARIOS[k],sum(o["status"]=="blocked" for o in r["orders"]),"risk") for k,r in screens.items()])
+
+def purchase_bars(rows):
+    return "".join('<h3>'+esc(r["sku"]+" · "+r["unit"])+'</h3>'+bars([("Sem negociação",r["original"],"neutral"),("Se negociar",r["remaining"],"good")]) for r in rows)
+
+def order_bars(screen_result):
+    orders=screen_result["orders"]
+    return bars([("Não podem começar",sum(r["status"]=="blocked" for r in orders),"risk"),("Passaram na verificação",sum(r["status"]=="passes_fixed_date_screen" for r in orders),"good"),("Fora do horizonte",sum(r["status"]=="outside_horizon" for r in orders),"neutral")],len(orders))
+
+def capacity_bars(screen_result):
+    rows=[r for r in screen_result["capacity"] if r["target_minutes"] or r["allocated_minutes"]]
+    return "".join('<h3>'+esc(r["resource"]+" · "+dt(r["date"])+" · minutos")+'</h3>'+bars([("Tempo necessário",r["target_minutes"],"risk" if r["overload_minutes"] else "neutral"),("Tempo disponível",r["available_minutes"],"good")]) for r in rows)
+
+def history_bars(h):
+    return "".join('<h3>'+esc(r["sku"]+" · "+(r["supplier"] or "Produção"))+'</h3>'+bars([("Ordens analisadas",r["eligible_closed"],"neutral"),("Completas no prazo",r["on_time_full"],"good")],r["eligible_closed"]) for r in h["indicators"])
+
 def stock_chart(rows):
-    series=[("baseline","#8298a8","Carteira atual"),("exposure","#e58c78","Exposição do plano"),("ideal","#cba46a","Ideal teórico")]
+    series=[("baseline","#8298a8","Saldo com carteira atual"),("exposure","#e58c78","Saldo com consumo do plano"),("ideal","#cba46a","Saldo se as sugestões chegarem")]
     values=[Decimal(r[k]) for k,_,_ in series for r in rows]+[Decimal(0)]
     low,high=min(values),max(values)
     if low==high:
@@ -102,32 +142,46 @@ def stock_chart(rows):
     svg.append(f'<text x="68" y="235" fill="#c7c7bf" font-size="12">{esc(dt(rows[0]["date"]))}</text><text x="778" y="235" text-anchor="end" fill="#c7c7bf" font-size="12">{esc(dt(rows[-1]["date"]))}</text></svg>')
     return "".join(svg)+'<div class="legend">'+"".join(f'<span style="color:{c}">● {esc(label)}</span>' for _,c,label in series)+"</div>"
 
-def render(data,company,view,scenario,sku):
+def render(data,company,view,scenario,sku,question=""):
     s,a,h=data["snapshot"],data["analysis"],data["history"]
     selected=a["screens"][scenario]
     original=a["original_plan"]
     plan=a["scenario_plan"] if scenario in ("negotiation_only","negotiation_and_residual_new") else original
     products=s["data"]["products"]
-    if view=="overview":
+    if view=="manual":
+        body=section("Comece aqui","".join(chapter_html(k) for k in CHAPTERS),"Manual da demonstração, com referências oficiais e limites da integração.")
+    elif view=="oracle":
+        title,facts,key=answer(data,scenario,sku,question)
+        fields="".join('<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">' for k,v in {"company":company,"view":"oracle","scenario":scenario,"sku":sku}.items())
+        form='<form method="get" action="/">'+fields+'<label>O que você quer saber?<input name="question" maxlength="500" value="'+esc(question)+'" placeholder="Quando falta MP-RES?"></label><button type="submit">Perguntar</button></form>'
+        examples="".join('<a class="pill" href="'+esc(query(company,"oracle",scenario,sku)+"&"+urlencode({"question":q}))+'">'+esc(q)+'</a>' for q in ("O que preciso fazer?","O que comprar?","Quando falta MP-RES?","De onde vêm os dados?","Como funciona a OP prevista?","O que diz o histórico?"))
+        body=section("Pergunte à FORJA",form+'<div class="examples">'+examples+'</div>',"Assistente de regras, sem modelo de linguagem nesta versão. Responde com o manual e os cálculos.")
+        body+=section(title,"".join("<p>"+esc(f)+"</p>" for f in facts)+chapter_html(key), "Consulte a origem dos dados antes de corrigir qualquer informação.")
+    elif view=="overview":
         counts=lambda r:sum(o["status"]=="blocked" for o in r["orders"])
         body=cards([("OPs bloqueadas",counts(selected),"No cenário selecionado"),
                     ("Materiais com déficit",sum(r["max_exposure_deficit"]>0 for k,r in original["inventory"].items() if products[k]["kind"]=="raw"),"Exposição original, sem novas entradas"),
                     ("OPs mestre",len(s["data"].get("planned_production",[])),"Sem explosão no ERP"),
                     ("Divergências históricas",sum(bool(r["issues"]) for r in h["orders"]),"Ordens para reconciliação")])
+        body+=section("O que muda se eu negociar?",scenario_bars(a["screens"]),"Cada barra mostra quantas ordens ficam bloqueadas. Menor é melhor.")
         body+=section("Comparação das alternativas",table(["Cenário","OPs bloqueadas","Demanda final não atendida por SKU"],
             [(SCENARIOS[k],counts(r),"; ".join(sku+" "+fmt(q)+" "+products[sku]["unit"] for sku,q in sorted(r["inventory"][-1]["commercial_backlog"].items()) if q) or "Nenhum saldo final") for k,r in a["screens"].items()]),
             "Saldo final zero não significa atendimento no prazo. Cenários de compra são condicionais.")
+        body+=section("Quanto ainda preciso comprar?",purchase_bars(a["new_purchase_comparison"]),"Compare por material, sem somar unidades diferentes.")
         body+=section("Necessidades de novas compras",table(["Material","UM","Original","Após hipótese","Diferença"],[(r["sku"],r["unit"],r["original"],r["remaining"],r["difference"]) for r in a["new_purchase_comparison"]]))
         body+=section("Prioridades de acompanhamento",table(["SKU","Primeira insuficiência","Déficit máximo","UM"],[(k,dt(r["exposure_first_shortage"]),r["max_exposure_deficit"],r["unit"]) for k,r in sorted(original["inventory"].items()) if r["exposure_first_shortage"]]),"Exposição original do plano, não estoque físico realizado.")
     elif view=="purchases":
-        body=section("Negociar antes de comprar",table(["Pedido","Material","Quantidade","Entrega atual","Entrega a negociar"],
+        body=section("Quanto ainda preciso comprar?",purchase_bars(a["new_purchase_comparison"]),"A segunda barra só vale se a negociação der certo.")
+        body+=section("Negociar antes de comprar",table(["Pedido","Material","Quantidade","Entrega atual","Entrega a negociar"],
             [(r["order_id"],r["sku"],r["quantity"],dt(r["original_due"]),dt(r["due"])) for r in a["allocations"]]),"Hipótese integrada; compras confirmadas preservadas. Negociar com fornecedor antes de alterar pedidos.")
         body+=section("Saldo da carteira pendente",table(["Pedido","Material","Original","Alocado na hipótese","Saldo para revisão"],[(r["order_id"],r["sku"],r["original"],r["allocated"],r["unallocated"]) for r in a["pending_balances"]]),"Saldo sem alocação não é autorização para cancelar.")
         body+=section("Novas necessidades de compra",table(["Material","Quantidade","UM","Emitir até","Receber até","Prazo"],[(r["sku"],r["quantity"],r["unit"],dt(r["release_date"]),dt(r["receipt_date"]),"Vencido" if r["timing"]=="past_due" else "Teórico") for r in plan["proposals"] if r["kind"]=="purchase"]),"MRP do cenário selecionado; não representa pedido emitido.")
         body+=section("Carteira de compras · exceções individuais",table(["Pedido","SKU","Status","Saldo ativo","Entrega","Ação isolada","Data alvo"],[(r["id"],r["sku"],STATUS.get(r["status"],r["status"]),r["remaining"] if r["status"] not in ("closed","cancelled") else 0,dt(r["due"]),LABELS.get(r["action"],r["action"]),dt(r["suggested_due"])) for r in data["orders"] if r["kind"]=="purchase"]),"Não combinar com a negociação integrada sem recálculo. Postergação e encerramento requerem aprovação.")
     elif view=="production":
-        body=section("Ordens de produção · triagem do cenário",table(["OP","Produto","Quantidade","Início","Fim","Situação","Motivo"],
+        body=section("Quais ordens podem começar?",order_bars(selected),"Verificação de materiais e tempo de máquina, não liberação real.")
+        body+=section("Ordens de produção · verificação do cenário",table(["OP","Produto","Quantidade","Início","Fim","Situação","Motivo"],
             [(r["id"],r["sku"],r["quantity"],dt(r["start"]),dt(r["finish"]),STATUS.get(r["status"],r["status"]),reasons(r)) for r in selected["orders"]]),"Ordens existentes, planejadas e propostas. Passar na triagem não equivale a liberação real da fábrica.")
+        body+=section("Tempo de máquina necessário",capacity_bars(selected),"Tempo desejado inclui ordens bloqueadas. Alocação inclui apenas ordens aprovadas na simulação.")
         body+=section("Capacidade por recurso e dia",table(["Recurso","Dia","Carga alvo (min)","Disponível","Alocada","Sobrecarga"],[(r["resource"],dt(r["date"]),r["target_minutes"],r["available_minutes"],r["allocated_minutes"],r["overload_minutes"]) for r in selected["capacity"] if r["target_minutes"] or r["allocated_minutes"]]))
         body+=section("Exceções da carteira de OPs",table(["OP","SKU","Status","Saldo ativo","Fim","Ação isolada"],[(r["id"],r["sku"],STATUS.get(r["status"],r["status"]),r["remaining"] if r["status"] not in ("closed","cancelled") else 0,dt(r["due"]),LABELS.get(r["action"],r["action"])) for r in data["orders"] if r["kind"]=="manufacture"]),"Revisão humana; OP mestre não é reprogramada automaticamente.")
     elif view=="stock":
@@ -141,15 +195,21 @@ def render(data,company,view,scenario,sku):
         body+=section("Razão diário de estoque",table(["Data","Demanda atual","Demanda nova/virtual","Entradas firmes¹","Entradas planejadas","Entradas condicionais","Entradas propostas","Carteira atual","Exposição","Ideal"],[(dt(r["date"]),r["existing_demand"],r["dependent_new_demand"],r["confirmed_receipts"],r.get("planned_receipts",0),r["conditional_receipts"],r["proposed_receipts"],r["baseline"],r["exposure"],r["ideal"]) for r in rows]),"¹ Inclui recebimentos alvo de OPs liberadas; a triagem verifica materiais e capacidade.")
         body+=section("Rastreabilidade das necessidades",table(["Data","Origem","Referência","Quantidade"],[(dt(r["date"]),{"commercial":"Demanda comercial","existing_op_commitment":"Empenho SD4","planned_parent":"OP mestre / SG1","proposed_parent":"OP sugerida / SG1"}.get(ev["origin"],ev["origin"]),ev["ref"],ev["quantity"]) for r in rows for ev in r["demand_sources"]]))
     elif view=="history":
-        body=section("Indicadores históricos conciliados",table(["Tipo","SKU","Fornecedor","Encerradas","Completas","Completas no prazo atual","Lead mediano","Lead cadastro","Amostras","Revisão"],[("Compra" if r["kind"]=="purchase" else "Produção",r["sku"],r["supplier"],r["eligible_closed"],r["full"],r["on_time_full"],r["observed_lead_median"],r["configured_supplier_lead"],r["lead_samples"],STATUS.get(r["parameter_review"],r["parameter_review"])) for r in h["indicators"]]),"Não representa OTIF contratual. Datas atuais podem ter sido reprogramadas; movimentos não são tempo real de fabricação.")
+        body=section("Entregas completas no prazo atual",history_bars(h),"Ordens encerradas e conciliadas. Não é OTIF contratual.")
+        body+=section("Indicadores históricos conciliados",table(["Tipo","SKU","Fornecedor","Encerradas","Completas","Completas no prazo atual","Lead mediano","Lead cadastro","Amostras","Revisão"],[("Compra" if r["kind"]=="purchase" else "Produção",r["sku"],r["supplier"],r["eligible_closed"],r["full"],r["on_time_full"],r["observed_lead_median"],r["configured_supplier_lead"],r["lead_samples"],STATUS.get(r["parameter_review"],r["parameter_review"])) for r in h["indicators"]]),"Não representa OTIF contratual. Datas atuais podem ter sido reprogramadas; movimentos não são tempo real de fabricação.")
         body+=section("Conciliação de ordens e movimentos",table(["Ordem","SKU","Status","Quantidade","Apontado","Movimentos","Prazo atual","Conclusão registrada","Divergências"],[(r["id"],r["sku"],STATUS.get(r["status"],r["status"]),r["quantity"],r["completed"],r["movement_total"],dt(r["due"]),dt(r["full_posting_date"]),"; ".join(ISSUES.get(i,i) for i in r["issues"]) or "—") for r in h["orders"]]))
         body+=section("Movimentos sem vínculo ou fora do corte",table(["Documento","Ordem","Motivo"],[(r["document"],r["order_id"],ISSUES.get(r["type"],r["type"])) for r in h["unlinked_or_future_movements"]]))
     else:
         p=data["profile"]
-        body=section("Perfil empresarial · somente leitura",table(["Parâmetro","Valor"],[("Estratégia",s["planning_strategy"]),("Horizonte em dias",p["horizon_days"]),("Fonte de parâmetros",p["roles"]["product_parameters_source"]),("Base de dias",p["planning_schedule"]["day_basis"]),("Amostra mínima histórica",p["history_policy"]["min_complete_purchase_samples"])]),"Configuração sintética; edição, revisão e publicação de perfis ainda pendentes.")
+        body=section("Perfil empresarial · somente leitura",table(["Parâmetro","Valor"],[("Estratégia",s["planning_strategy"]),("Horizonte em dias",p["horizon_days"]),("Fonte de parâmetros",p["roles"]["product_parameters_source"]),("Base de dias","Dias úteis (segunda a sexta)" if p["planning_schedule"]["day_basis"]=="weekdays" else "Dias corridos"),("Amostra mínima histórica",p["history_policy"]["min_complete_purchase_samples"])]),"Configuração sintética; edição, revisão e publicação de perfis ainda pendentes.")
         for label,key in (("Papéis dos armazéns","warehouses"),("Tipos de produto","product_types"),("Status","states")):
-            body+=section(label,table(["Papel lógico","Códigos configurados"],[(k,", ".join(v)) for k,v in p["roles"][key].items()]))
+            body+=section(label,table(["Papel lógico","Códigos configurados"],[( {"production_open":"OP aberta / liberada","sales_open":"Venda aberta","purchase_confirmed":"Compra confirmada","purchase_pending":"Compra pendente","closed":"Encerrada","cancelled":"Cancelada","production_planned":"OP planejada sem explosão","sale":"Venda","raw":"Matéria-prima","intermediate":"Intermediário","excluded":"Não usar no planejamento","finished":"Acabado"}.get(k,k),", ".join(v)) for k,v in p["roles"][key].items()]))
+        body+=section("Campos necessários para esta demonstração",table(["Função","Cadastro","O que significa","Campo lógico","Origem física atual","Natureza / validação","Responsável","Onde conferir"],catalog(p)),"Obrigatórios para as funções atuais do MVP, não uma lista universal do Protheus. Fonte física: SQLite sintético. Validar no ERP real.")
+        body+=chapter_html("fontes")+chapter_html("mts")+chapter_html("parametros")
         body+=section("Mapeamentos de tabelas",table(["Tabela lógica","Fonte física","Campo filial","Filial","Campos mapeados"],[(k,v["source"],v["branch_field"],", ".join(v["branch_values"]),len(v["fields"])) for k,v in sorted(p["tables"].items())]))
+    source_keys={"overview":("SC2","SC7","SB2","SG1","SD4"),"purchases":("SC7","SC1","SB2","SG1","SC2","SD4","SB1","SBZ"),"production":("SC2","SD4","SG1","SG2","MVP_CALENDAR","SB2"),"stock":("SB2","SG1","SC2","SD4","SC7","SC5","SC6","SC4"),"history":("SC7","SD1","SC2","SD3","SA2","SA5")}
+    if view in source_keys:
+        body+=source_panel(data["profile"],source_keys[view],company,scenario,sku)
     nav="".join('<a class="'+("active" if k==view else "")+'" href="'+esc(query(company,k,scenario,sku))+'">'+esc(v)+"</a>" for k,v in VIEWS.items())
     return ('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>FORJA | Central de decisões</title><style>'+CSS+'</style></head><body><aside><div class="brand"><span class="mark">F</span><div>FORJA<small>INTELIGÊNCIA INDUSTRIAL</small></div></div><nav>'+nav+'</nav><p class="sidefoot">MVP · SOMENTE LEITURA<br>Dados sintéticos Protheus</p></aside>'
@@ -160,6 +220,8 @@ def render(data,company,view,scenario,sku):
             '<footer>FORJA · Motor determinístico · Sem conexão com ERP ou LLM nesta versão.</footer></main></body></html>')
 
 CSS="""*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#131510;color:#e8e7df;font:15px system-ui,sans-serif;line-height:1.5}aside{position:fixed;width:230px;inset:0 auto 0 0;background:#1b1e17;border-right:1px solid #34392f;padding:28px 18px;display:flex;flex-direction:column}.brand{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:800;letter-spacing:4px;margin-bottom:38px;color:#e8c58c}.brand small{display:block;font-size:9px;letter-spacing:1px;color:#a6aa9e}.mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid #cba46a;border-radius:9px;letter-spacing:0;background:#30291c}nav{display:grid;gap:6px}nav a{color:#b8beb0;text-decoration:none;padding:12px;border-radius:7px}nav a:hover,nav a.active{background:#323025;color:#f3ce93}nav a.active{border-left:3px solid #cba46a}.sidefoot{margin-top:auto;color:#a0a397;font-size:11px;letter-spacing:.7px}main{margin-left:230px;padding:34px;max-width:1700px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:32px;margin:0;letter-spacing:-1px}h2{font-size:18px;margin:0 0 10px}.eyebrow{font-size:11px;color:#cba46a;letter-spacing:2px;margin:0}.muted{color:#b0b6a8;margin:6px 0 15px;font-size:13px}.tag{font-size:10px;letter-spacing:1px;border:1px solid #79613c;border-radius:5px;padding:7px;color:#e8c58c}form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:20px 0}label{display:grid;gap:5px;color:#b0b6a8;font-size:12px}select,button{font:inherit;border:1px solid #474c40;border-radius:6px;padding:10px 13px;background:#24291f;color:#f0efe8}button{background:#d1ac73;color:#20190e;font-weight:700;cursor:pointer}a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #f5d59e;outline-offset:3px}.notice{border-left:3px solid #cba46a;background:#24231c;padding:11px 14px;color:#ded1b7;font-size:13px;margin-bottom:22px}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin-bottom:18px}.metrics article,section{border:1px solid #363b30;background:#1c2019;border-radius:10px;padding:18px}.metrics small,.metrics span{display:block;color:#b1b7a9;font-size:12px}.metrics strong{font-size:27px;font-weight:650;color:#efd2a0;display:block;margin:4px 0}section{margin:16px 0}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;text-align:left}th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#c3b08e;background:#24291f}td,th{padding:10px 12px;border-bottom:1px solid #32382d;vertical-align:top}td{min-width:70px}tr:hover td{background:#23281f}svg{width:100%;height:auto;max-height:340px}.legend{display:flex;gap:20px;flex-wrap:wrap;font-size:12px}footer{color:#a0a397;font-size:12px;margin:24px 0}@media(max-width:800px){aside{position:static;width:auto;padding:14px}.brand{margin-bottom:12px}.sidefoot{display:none}nav{display:flex;overflow:auto}nav a{white-space:nowrap}main{margin:0;padding:16px}h1{font-size:26px}select{max-width:100%}}"""
+
+CSS += """h3{font-size:15px;margin:16px 0 8px}a{color:#e9c78d}.chapter{padding:12px 0;border-bottom:1px solid #363b30}.chapter p{max-width:85ch;line-height:1.7}.examples{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid #5a604f;padding:8px 12px;border-radius:6px;text-decoration:none}input[name=question]{background:#24291f;color:#f0efe8;border:1px solid #474c40;border-radius:6px;padding:10px;min-width:260px;font:inherit}.bars{max-width:950px;margin-bottom:18px}.barlabel{display:flex;justify-content:space-between;gap:12px;margin-top:10px}.track{height:16px;background:#33392e;border-radius:3px;overflow:hidden}.fill{height:100%;min-width:0}.fill.good{background:#83a995}.fill.risk{background:#dc8c7b}.fill.neutral{background:#cba46a}"""
 
 def handler(datasets):
     class Handler(BaseHTTPRequestHandler):
@@ -179,7 +241,7 @@ def handler(datasets):
             if sku not in datasets[company]["snapshot"]["data"]["products"]:
                 self.send_error(400,"SKU invalido")
                 return
-            payload=render(datasets[company],company,view,scenario,sku).encode("utf-8")
+            payload=render(datasets[company],company,view,scenario,sku,q.get("question",[""])[0][:500]).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type","text/html; charset=utf-8")
             self.send_header("Content-Length",str(len(payload)))
