@@ -28,7 +28,7 @@ from local_routing import candidate as routing_candidate, serialize_lines
 from pipeline import run_pipeline, unavailable, complete, EXPECTED, STAGE_NAMES
 
 COMPANIES={"empresa_a":"Indústria Alfa · MTS","empresa_b":"Indústria Beta · MTO"}
-VIEWS={"overview":"Visão geral","financial":"Impacto financeiro","diagnostic":"Diagnóstico","flow":"Fluxo do processo","purchases":"Compras","production":"Produção","stock":"Estoque","history":"Histórico","settings":"Origem dos dados","complements":"Cadastros FORJA","manual":"Manual","oracle":"Oráculo"}
+VIEWS={"overview":"Visão geral","financial":"Impacto financeiro","tradeoffs":"Trade-offs de lotes","diagnostic":"Diagnóstico","flow":"Fluxo do processo","purchases":"Compras","production":"Produção","stock":"Estoque","history":"Histórico","settings":"Origem dos dados","complements":"Cadastros FORJA","manual":"Manual","oracle":"Oráculo"}
 SCENARIOS={"confirmed_only":"Somente compras confirmadas","new_purchases_only":"Novas compras (hipótese)","negotiation_only":"Negociação (hipótese)","negotiation_and_residual_new":"Negociação + compras (hipótese)"}
 STATUS={"passes_fixed_date_screen":"Passou na triagem","blocked":"Bloqueada","outside_horizon":"Fora do horizonte",
         "production_open":"Liberada / aberta","production_planned":"Planejada sem explosão","purchase_confirmed":"Compra confirmada",
@@ -157,7 +157,15 @@ def render(data,company,view,scenario,sku,question="",token="",audit=(),message=
     original=a["original_plan"]
     plan=a["scenario_plan"] if scenario in ("negotiation_only","negotiation_and_residual_new") else original
     products=s["data"]["products"]
-    if view=="financial":
+    if view=="tradeoffs":
+        from industrial_cases import cases
+        from lot_tradeoff import evaluate as evaluate_tradeoff
+        body=section("Laboratório industrial — lote mínimo e descarte","<p>Casos fictícios independentes de Alfa e Beta. Comparam opções sem assumir que atender toda a demanda maximiza valor.</p>")
+        for raw in cases():
+            result=evaluate_tradeoff(raw)
+            body+=section(result["company"]+" · "+result["sku"],table(["Demanda","Alternativa","Novo lote","Falta firme","Falta previsão","Vencido","Baixa + descarte","Compromisso novo","Resultado econômico","Serviço obrigatório"],[(name,x["id"],x["received"],x["unserved_firm"],x["unserved_forecast"],x["expired_opening"]+x["expired_new"],money(x["expiry_book_cost"]+x["disposal_cost"]),money(x["new_commitment_reference"]),money(x["economic_result"]),"OK" if x["eligible"] else "Não atende") for name,v in result["views"].items() for x in v["alternatives"]]),"Melhor resultado condicionado: "+ "; ".join(name+": "+(", ".join(v["best_ids"]) or "nenhuma opção atende") for name,v in result["views"].items()))
+        body+=section("Limites","".join("<p>"+esc(x)+"</p>" for x in result["limitations"]))
+    elif view=="financial":
         body=financial_page(data,company)
     elif view=="flow":
         body=flow_page(data,company,scenario,sku)

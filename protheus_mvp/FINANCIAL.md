@@ -24,3 +24,6 @@ Veja SURPLUS.md: retirada conjunta simulada, proteção da demanda/segurança/OP
 
 ## Governança de benefícios
 Veja BENEFITS.md: registro local de oportunidades, aprovação, execução, conciliação e ROI sobre benefícios elegíveis comprovados; não soma exposições projetadas.
+
+## Trade-offs de lote e validade
+LOT_TRADEOFF.md: estudo econômico isolado com demanda datada, FEFO, custo de vencimento/descarte, alternativas e serviço obrigatório. Não adicionar ao ROI ou à projeção principal sem conciliação integrada.

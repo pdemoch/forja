@@ -1,0 +1,20 @@
+# Matriz de homologação industrial — plano de testes vivo
+
+Alfa e Beta: bancos integrados MTS/MTO. Preservar regressão. Gama, Delta, Epsilon e Zeta: 12 estudos isolados do módulo lot_tradeoff; ainda não são bancos ERP integrados. Cada novo banco deverá ter dicionário mapeado, dados sintéticos, resultado esperado independente, cálculos operacionais/financeiros, falhas deliberadas e rastreabilidade.
+
+| Domínio | Casos | Estado |
+|---|---|---|
+| Estratégia | MTS, MTO, OP mestre, BOM multinível | integração inicial |
+| Compra | lead agregado, mínimo/múltiplo, SC→PC, fornecedor escolhido | integração inicial, testes locais a confirmar |
+| Compra | múltiplos fornecedores, MOQ por contrato, entrega parcial, atraso, capacidade, cotação | estudo isolado parcial; integrar |
+| Perecíveis | vencimento inicial/futuro, FEFO, prazo residual cliente, lote mínimo inviável | estudo isolado; integrar |
+| Qualidade | quarentena, rejeição, liberação parcial, rastreio, recall | quarentena isolada; integrar demais |
+| Produção | mínimo, múltiplo, capacidade, alternativa, rota, calendário | integração inicial; validar setups e rendimento |
+| Produção | rendimento variável, perdas, coprodutos, reprocesso, campanhas, manutenção, terceiros | pendente |
+| Demanda | previsão/firmes, falta, multa, contrato obrigatório, sazonalidade, atraso tolerável/cancelamento | parcial; integrar políticas |
+| Estoque | segurança, excedente, excluído, compromissos, múltiplas filiais e transferências | parcial; multi-filial pendente |
+| Financeiro | custo, margem, exposição, caixa, CCC, ROI, descarte | parcial; trade-off isolado; conciliação real pendente |
+| Integridade | ausência de fonte, duplicação, vínculo inválido, versão/corte, conexão | integração inicial |
+| Escala | alto volume, picos, concorrência, recuperação, regressões aleatórias reproduzíveis | pendente |
+
+Critérios: conservação física por SKU/unidade/lote; não consumir bloqueado ou vencido; não duplicar pedido/recebimento/benefício; não inventar custo, prazo ou capacidade; não violar serviço obrigatório em troca de valor; reprodutibilidade e isolamento; comparação financeira com escopo equivalente. Testar extremos. Revisão PCP, Compras, Qualidade, Logística, Controladoria e TI. Cobertura universal não pode ser prometida.
