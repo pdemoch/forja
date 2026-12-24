@@ -18,6 +18,7 @@ from normalizer import (
 )
 from planner import plan
 from routing import allocate, preferred_targets, validate_route
+from route_sources import from_rows, routing_fields, routing_mode
 
 ZERO = Decimal(0)
 ONE = timedelta(days=1)
@@ -30,15 +31,7 @@ def read_capacity(profile, database, snapshot):
         db.execute("PRAGMA query_only=ON")
         db.execute("BEGIN")
         reader = Reader(db,profile)
-        routes = {}
-        for r in reader.rows("SG2",("G2_PRODUTO","G2_OPERAC","G2_RECURSO","MVP_MIN_PER_UNIT","MVP_SETUP_MIN")):
-            sku = text(r["G2_PRODUTO"],"Roteiro SKU")
-            require(sku in snapshot["data"]["products"],"Roteiro sem produto cadastrado: "+sku)
-            require(sku not in routes,"Roteiro com múltiplas operações ainda não suportado: "+sku)
-            routes[sku] = {"operation":text(r["G2_OPERAC"],"Operação"),
-                           "resource":text(r["G2_RECURSO"],"Recurso"),
-                           "minutes_per_unit":qty(r["MVP_MIN_PER_UNIT"],"Tempo unitário",Decimal("0.000000001")),
-                           "setup_minutes":qty(r["MVP_SETUP_MIN"],"Setup")}
+        routes = from_rows(reader.rows("SG2",routing_fields(profile)),snapshot["data"]["products"],routing_mode(profile))
         calendar = {}
         for r in reader.rows(profile["rules"]["calendar_source"],("DAY","RESOURCE","AVAILABLE_MIN")):
             d = day(r["DAY"],"Calendário data").isoformat()

@@ -21,6 +21,7 @@ from order_review import lifecycle, review, LABELS
 from manual import CHAPTERS, REFERENCES, TABLES, catalog
 from oracle import answer
 from process_flow import STEPS, readiness, trace
+from route_sources import describe as describe_routes
 from pipeline import run_pipeline, unavailable, complete, EXPECTED, STAGE_NAMES
 
 COMPANIES={"empresa_a":"Indústria Alfa · MTS","empresa_b":"Indústria Beta · MTO"}
@@ -30,7 +31,7 @@ STATUS={"passes_fixed_date_screen":"Passou na triagem","blocked":"Bloqueada","ou
         "production_open":"Liberada / aberta","production_planned":"Planejada sem explosão","purchase_confirmed":"Compra confirmada",
         "purchase_pending":"Compra pendente","closed":"Encerrada","cancelled":"Cancelada",
         "insufficient_evidence":"Amostra insuficiente","review":"Revisar parâmetro","no_difference":"Sem diferença observada"}
-ISSUES={"material_shortage":"Falta de material","capacity_shortage":"Falta de capacidade","missing_route":"Roteiro ausente",
+ISSUES={"routing_window_unavailable":"Operação sem tempo disponível na janela da OP","material_shortage":"Falta de material","capacity_shortage":"Falta de capacidade","missing_route":"Roteiro ausente",
         "missing_calendar":"Calendário ausente","start_before_snapshot":"Início vencido","intraday_or_invalid_dates":"Datas não suportadas",
         "commitments_not_on_start_day":"Empenhos fora do início","no_remaining_material_evidence":"Sem evidência de materiais",
         "output_before_current_planned_start":"Apontamento anterior à programação atual","movement_total_differs_from_order":"Movimentos divergem da ordem",
@@ -192,6 +193,7 @@ def render(data,company,view,scenario,sku,question="",token="",audit=(),message=
         body+=section("Ordens de produção · verificação do cenário",table(["OP","Produto","Quantidade","Início","Fim","Situação","Motivo"],
             [(r["id"],r["sku"],r["quantity"],dt(r["start"]),dt(r["finish"]),STATUS.get(r["status"],r["status"]),reasons(r)) for r in selected["orders"]]),"Ordens existentes, planejadas e propostas. Passar na triagem não equivale a liberação real da fábrica.")
         body+=section("Tempo de máquina necessário",capacity_bars(selected),"Tempo desejado inclui ordens bloqueadas. Alocação inclui apenas ordens aprovadas na simulação.")
+        body+=section("Operações alocadas",table(["OP","Operação","Recurso","Dia","Minutos"],[(r["id"],op["operation"],op["resource"],dt(op["date"]),op["minutes"]) for r in selected["orders"] for op in r.get("operations",[])]),"Disponível para roteiros com sequência explícita; reserva simulada, não execução.")
         body+=section("Capacidade por recurso e dia",table(["Recurso","Dia","Carga alvo (min)","Disponível","Alocada","Sobrecarga"],[(r["resource"],dt(r["date"]),r["target_minutes"],r["available_minutes"],r["allocated_minutes"],r["overload_minutes"]) for r in selected["capacity"] if r["target_minutes"] or r["allocated_minutes"]]))
         body+=section("Exceções da carteira de OPs",table(["OP","SKU","Status","Saldo ativo","Fim","Ação isolada"],[(r["id"],r["sku"],STATUS.get(r["status"],r["status"]),r["remaining"] if r["status"] not in ("closed","cancelled") else 0,dt(r["due"]),LABELS.get(r["action"],r["action"])) for r in data["orders"] if r["kind"]=="manufacture"]),"Revisão humana; OP mestre não é reprogramada automaticamente.")
     elif view=="stock":
@@ -250,7 +252,7 @@ def flow_page(data,company,scenario,sku):
     else:
         summary="Comercial registra pedidos → FORJA desconta estoque e OPs existentes → calcula o que produzir → calcula os componentes → Compras negocia e compra → PCP verifica materiais e capacidade → produção aponta o realizado."
     body=section("Como a empresa trabalha","<p>"+esc(summary)+"</p>"+'<p><a href="'+esc(query(company,"manual",scenario,sku))+'">Manual do processo</a> · <a href="'+esc(query(company,"settings",scenario,sku))+'">Campos e origens</a></p>',"Esta é a estratégia escolhida para a demonstração.")+body
-    body+=section("Onde cada produto é fabricado",table(["Produto","Operação","Recurso","Minutos por unidade","Preparação (min)","Origem"],[(k,r["operation"],r["resource"],r["minutes_per_unit"],r["setup_minutes"],"SG2 · base fictícia") for k,r in sorted(data["routes"].items())]),"Uma operação por produto no motor atual. Protheus permite linhas e roteiros alternativos; esses campos ainda não são lidos. Cadastro de roteiro na FORJA e programação multioperações seguem pendentes.")
+    body+=section("Onde cada produto é fabricado",table(["Produto","Sequência","Operação","Preferência","Recurso","Minutos por unidade","Preparação (min)","Origem"],[(*r,"SG2 · base fictícia") for r in describe_routes(data["routes"])]),"Leitura por política explícita. Ordem e preferência devem estar resolvidas na fonte; campos nativos e cadastro local ainda precisam de homologação.")
     blocks=""
     origins={"existing":"OP liberada / SC2","planned":"OP mestre sem explosão / SC2","proposed":"Nova sugestão da FORJA"}
     for r in trace(data,scenario):

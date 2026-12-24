@@ -14,6 +14,7 @@ from decimal import Decimal
 from normalizer import ROOT, ConfigurationError, load_profile, normalize, require
 from planner import plan, working, move_workdays
 from constraints import read_capacity, screen
+from routing import allocate
 from supply_scenarios import reuse_pending
 
 ZERO=Decimal(0)
@@ -84,7 +85,15 @@ def recover(snapshot,planning,routes,calendar,include_proposed_purchases=False):
                     break
                 s,f=start.isoformat(),finish.isoformat()
                 route=routes.get(p["sku"])
-                if not route or calendar.get((route["resource"],s),ZERO)<route["setup_minutes"]+route["minutes_per_unit"]*p["quantity"]:
+                if not route:
+                    start+=ONE
+                    continue
+                if "operations" in route:
+                    _,errors=allocate(route,p["quantity"],s,f,calendar,{})
+                    if errors:
+                        start+=ONE
+                        continue
+                elif calendar.get((route["resource"],s),ZERO)<route["setup_minutes"]+route["minutes_per_unit"]*p["quantity"]:
                     start+=ONE
                     continue
                 if not same_bom(p,s):

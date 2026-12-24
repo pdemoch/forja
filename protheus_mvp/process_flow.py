@@ -1,5 +1,6 @@
 """Mapa de implantação e rastreabilidade das OPs do cenário sintético."""
 from collections import defaultdict
+from route_sources import operations
 from decimal import Decimal
 
 # Ordem de implantação; nenhuma etapa declara homologação de ERP real.
@@ -33,14 +34,14 @@ def readiness(data):
         "empresa":("ok",s["planning_strategy"]+"; "+str(len(d["products"]))+" produtos no perfil fictício."),
         "produtos":("ok",str(len(d["products"]))+" produtos normalizados; unidades e parâmetros lidos."),
         "estrutura":("ok",str(len(d["bom"]))+" vínculos de estrutura no horizonte; cálculo do cenário concluído."),
-        "recursos":("pendente" if missing_routes else "limitado",("Sem roteiro: "+", ".join(missing_routes)) if missing_routes else "Uma operação e um recurso por produto; alternativas e sequência ainda não suportadas."),
+        "recursos":("pendente" if missing_routes else "limitado",("Sem roteiro: "+", ".join(missing_routes)) if missing_routes else "Roteiros lidos conforme política; versão e autorização nativas ainda precisam de homologação."),
         "calendario":("pendente" if missing_calendar else "ok",str(len(missing_calendar))+" dias/recurso sem cadastro." if missing_calendar else "Calendário disponível para os recursos da demonstração; alterações locais são identificadas."),
         "demanda":("ok",str(len(d.get("planned_production",[])))+" OPs mestre e "+str(len(d["sales"]))+" itens de venda ativos."),
         "ordens":("limitado","Classificação sintética por situação; empenhos previstos nativos ainda não homologados."),
         "estoque":("limitado","Saldos e empenhos do fixture conciliados; validade, qualidade e reservas adicionais ainda limitadas."),
         "compras":("limitado",str(len(d["confirmed_receipts"]))+" recebimentos confirmados e "+str(len(d["pending_purchases"]))+" compras pendentes; confirmação real a mapear."),
         "materiais":("ok",str(len(data["analysis"]["original_plan"]["proposals"]))+" propostas teóricas calculadas."),
-        "capacidade":("limitado","Verificação diária com uma operação; não é sequenciamento completo."),
+        "capacidade":("limitado","Verificação diária com operações e recursos autorizados; sem sequência intradiária."),
         "acoes":("limitado","Recomendações e negociação simulada; sem aprovação persistida ou escrita ERP."),
         "execucao":("limitado",str(sum(bool(r["issues"]) for r in data["history"]["orders"]))+" ordens com divergências históricas para revisar."),
     }
@@ -65,8 +66,10 @@ def trace(data,scenario):
     rows=[]
     for job in sorted(screen["orders"],key=lambda r:(r["start"],r["id"])):
         route=data["routes"].get(job["sku"])
+        first_op=operations(route)[0] if route else None
         rows.append({"id":job["id"],"sku":job["sku"],"quantity":job["quantity"],"start":job["start"],"finish":job["finish"],
                      "origin":job["origin"],"status":job["status"],"reasons":job["reasons"],
-                     "resource":route["resource"] if route else None,"operation":route["operation"] if route else None,
+                     "resource":job.get("resource") or (first_op["alternatives"][0]["resource"] if first_op else None),"operation":first_op["id"] if first_op else None,
+                     "assignments":job.get("operations",[]),
                      "materials":sorted(demands[job["id"]],key=lambda r:(r["date"],r["sku"]))})
     return rows

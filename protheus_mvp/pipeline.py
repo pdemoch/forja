@@ -9,6 +9,7 @@ from pathlib import Path
 
 from normalizer import REQUIRED, Reader, ConfigurationError, normalize, require
 from constraints import read_capacity
+from route_sources import routing_fields, resources as route_resources
 from supply_scenarios import evaluate_materials, evaluate_capacity
 from complements import apply
 from history import reconcile
@@ -34,7 +35,7 @@ def requirements(profile):
         result.pop("SBZ",None)
     result["SC7"].add("C7_EMISSAO")
     result.update({
-        "SG2":{"G2_PRODUTO","G2_OPERAC","G2_RECURSO","MVP_MIN_PER_UNIT","MVP_SETUP_MIN"},
+        "SG2":set(routing_fields(profile)),
         "MVP_CALENDAR":{"DAY","RESOURCE","AVAILABLE_MIN"},
         "SA2":{"A2_COD","A2_LOJA","A2_NOME"},
         "SA5":{"A5_PRODUTO","A5_FORNECE","A5_LOJA","MVP_LEAD_DAYS"},
@@ -112,7 +113,7 @@ def run_pipeline(profile,database,entries=()):
 
     def capacity():
         routes,base_calendar=read_capacity(profile,database,snap)
-        resources=sorted({r["resource"] for r in routes.values()})
+        resources=route_resources(routes)
         _,calendar,_,_,active=apply(out["snapshot"],base_calendar,[r for r in entries if r["kind"]=="calendar"],resources)
         out.update(routes=routes,resources=resources,base_calendar=base_calendar,calendar=calendar)
         out["complements"]+=active

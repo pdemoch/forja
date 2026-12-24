@@ -1,6 +1,7 @@
 """Respostas por regras, dados calculados e capítulos do manual. Sem LLM."""
 import unicodedata
 from manual import CHAPTERS
+from route_sources import describe as describe_routes
 
 def clean(s):
     return "".join(c for c in unicodedata.normalize("NFD",s.lower()) if unicodedata.category(c)!="Mn")
@@ -16,7 +17,7 @@ def answer(data,scenario,sku,question):
     if named:
         sku=named[0]
     if any(k in q for k in ("linha de producao","roteiro","recurso alternativo","g2_linhapr","g2_t linha","g2_tplinha","g2_rotalt")):
-        return "Onde o produto é fabricado?",["{}: recurso {}, operação {}.".format(k,r["resource"],r["operation"]) for k,r in sorted(data.get("routes",{}).items()) if not named or k==sku],"linhas"
+        return "Onde o produto é fabricado?",["{}: operação {} (etapa {}), recurso {}, preferência {}.".format(k,op,seq,res,priority) for k,seq,op,priority,res,_,_ in describe_routes(data.get("routes",{})) if not named or k==sku],"linhas"
     if any(k in q for k in ("fluxo","passo a passo","como rodar","pre-requisito")):
         return "Qual é o caminho do planejamento?",["Abra Fluxo do processo para conferir as etapas e as pendências."],"fluxo"
     if any(k in q for k in ("calendario","cadastro complementar","preencher","feriado","manutencao")):
