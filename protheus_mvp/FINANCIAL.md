@@ -15,3 +15,6 @@ Menu Impacto financeiro mostra apenas parâmetros fictícios nas empresas de dem
 
 ## Evolução
 Consulte FINANCIAL_ADVANCED.md para custo de capital, armazenagem, excesso de estoque e valoração individual de ações de carteira; premissas opcionais e separadas dos valores realizados.
+
+## Fluxo de caixa
+Veja CASHFLOW.md: fluxo operacional parcial por cenário, títulos de abertura, prazos de recebimento/pagamento, custos desembolsáveis de conversão e CCC histórico independente.

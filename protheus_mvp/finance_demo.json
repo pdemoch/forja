@@ -95,5 +95,58 @@
         "source": "Política e custo de armazenagem fictícios FORJA"
       }
     }
+  },
+  "cashflow": {
+    "source": "Premissas fictícias de caixa FORJA",
+    "opening_cash": 2000,
+    "opening_events": [],
+    "items": {
+      "PA-A": {
+        "unit": "UN",
+        "source": "Prazo e custo de conversão fictícios FORJA",
+        "receipt_days": 28,
+        "conversion_unit_cash_cost": 3,
+        "conversion_payment_days": 15
+      },
+      "PA-B": {
+        "unit": "UN",
+        "source": "Prazo e custo de conversão fictícios FORJA",
+        "receipt_days": 28,
+        "conversion_unit_cash_cost": 3,
+        "conversion_payment_days": 15
+      },
+      "PI-BASE": {
+        "unit": "UN",
+        "source": "Prazo e custo de conversão fictícios FORJA",
+        "conversion_unit_cash_cost": 2,
+        "conversion_payment_days": 15
+      },
+      "MP-RES": {
+        "unit": "KG",
+        "source": "Prazo e custo de conversão fictícios FORJA",
+        "purchase_days": 30
+      },
+      "MP-EMB": {
+        "unit": "UN",
+        "source": "Prazo e custo de conversão fictícios FORJA",
+        "purchase_days": 30
+      },
+      "MP-EXC": {
+        "unit": "KG",
+        "source": "Prazo e custo de conversão fictícios FORJA",
+        "purchase_days": 30
+      }
+    },
+    "historical": {
+      "period_start": "2026-12-01",
+      "period_end": "2026-12-31",
+      "average_inventory": 8000,
+      "average_receivables": 6000,
+      "average_payables": 4000,
+      "cogs": 12400,
+      "net_credit_sales": 18600,
+      "credit_purchases": 6200,
+      "source": "Demonstrativo contábil fictício de 31 dias"
+    }
   }
 }

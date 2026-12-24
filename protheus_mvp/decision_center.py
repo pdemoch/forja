@@ -307,6 +307,17 @@ def financial_page(data,company):
         body+=section("Custos e excessos — antes e depois",table(["Indicador","Carteira confirmada","Comprar sem negociar","Negociar + comprar"],[(label,*(money(adv["scenarios"][k][m]["value"]) for k in keys)) for m,label in ADVANCED_METRICS.items()]))
         body+=section("Ordens para revisão financeira",table(["Ordem","SKU","Ação","Data atual","Data sugerida","Valor bruto individual"],[(x["id"],x["sku"],x["action"],dt(x["due"]),dt(x["suggested_due"]),money(x["valuation"]["value"])) for x in adv["order_reviews"] or []]),"Hipóteses isoladas; confirmar viabilidade e compromissos antes de decidir.")
         body+=section("Limites do cálculo avançado","".join("<p>"+esc(x)+"</p>" for x in adv["limitations"]))
+    cash=r["cashflow"]
+    if cash is not None:
+        cases=cash["scenarios"]
+        labels=(("firm_receipts","Entradas de pedidos firmes e títulos"),("forecast_receipts","Entradas adicionais de previsão"),("payments","Saídas projetadas"),("net_firm","Fluxo líquido sem previsão"),("net_with_forecast","Fluxo líquido com previsão"),("minimum_opening_funding_firm","Caixa inicial mínimo no modelo"),("additional_funding_firm","Necessidade adicional sobre caixa inicial"))
+        body+=section("Fluxo de caixa operacional projetado",table(["Indicador","Carteira confirmada","Comprar sem negociar","Negociar + comprar"],[(label,*(money(cases[k][m]) for k in keys)) for m,label in labels]),"Valores fictícios. Fluxo parcial, não saldo bancário; entradas e saídas condicionadas ao cenário.")
+        before,after=cases["new_purchases_only"]["daily"],cases["negotiation_and_residual_new"]["daily"]
+        body+=section("Caixa diário — comparação",table(["Data","Saldo sem negociação (sem previsão)","Saldo ajustado (sem previsão)","Entrada adicional prevista no ajustado","Saída no ajustado"],[(dt(a["date"]),money(a["firm_cash_balance"]),money(b["firm_cash_balance"]),money(b["forecast_in"]),money(b["out"])) for a,b in zip(before,after)]))
+        h=cash["historical"]
+        if h is not None:
+            body+=section("Ciclo de conversão de caixa histórico",cards([(k,fmt(v.quantize(Decimal(".01")))+" dias" if v is not None else "Não calculado",h["source"]) for k,v in h["values"].items()]),dt(h["period_start"])+" a "+dt(h["period_end"])+" — demonstração contábil independente da projeção.")
+        body+=section("Limites do fluxo de caixa","".join("<p>"+esc(x)+"</p>" for x in cash["limitations"]))
     body+=section("Limites","".join("<p>"+esc(x)+"</p>" for x in r["limitations"]))
     return body
 

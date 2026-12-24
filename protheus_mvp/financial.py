@@ -7,6 +7,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from normalizer import ROOT, ConfigurationError, require, qty, text
 import financial_advanced
+import cashflow
 
 ZERO=Decimal(0)
 METRICS={
@@ -125,6 +126,7 @@ def evaluate_financial(data,raw):
     return {"company_id":snapshot["company_id"],"as_of":snapshot["snapshot_date"],"horizon_end":snapshot["horizon_end"],"currency":"BRL","synthetic":inputs["synthetic"],
             "actual_recorded":historical,
             "advanced":financial_advanced.evaluate(data,params,raw.get("advanced")),
+            "cashflow":cashflow.evaluate(data,params,raw.get("cashflow")),
             "current_eligible_stock":value_amounts({k:r["physical"] for k,r in stock.items()},params,("stock_unit_cost",)),
             "current_excluded_stock":value_amounts({k:r["excluded"] for k,r in stock.items()},params,("stock_unit_cost",)),
             "scenarios":cases,
@@ -184,6 +186,27 @@ def show(r):
         for row in adv["order_reviews"] or []:
             print(row["id"],row["sku"],row["action"],row["due"],"->",row["suggested_due"] or "—",money(row["valuation"]["value"]))
         for line in adv["limitations"]:
+            print("-",line)
+    if r["cashflow"] is not None:
+        cash=r["cashflow"]
+        print("\nFLUXO DE CAIXA OPERACIONAL PROJETADO |",cash["source"])
+        for name,m in cash["scenarios"].items():
+            print(name,"| Entradas firmes/títulos:",money(m["firm_receipts"]),"| Saídas:",money(m["payments"]),
+                  "| Líquido sem previsão:",money(m["net_firm"]),"| Líquido com previsão:",money(m["net_with_forecast"]),
+                  "| Necessidade mínima de abertura:",money(m["minimum_opening_funding_firm"]))
+            print("  Pós-horizonte:",{k:money(v) for k,v in m["after_horizon"].items()})
+            for row in m["missing"]:
+                print("  FALTA:",row["kind"],row["ref"],row["sku"],", ".join(row["fields"]))
+        print("Variação com ajustes vs comprar sem negociar:",{k:money(v) for k,v in cash["change_vs_buy_only"].items()})
+        print("\nPME / PMP / PMR / CCC HISTÓRICOS")
+        h=cash["historical"]
+        if h is None:
+            print("Não calculados — dados contábeis não informados")
+        else:
+            print("Período:",h["period_start"],"a",h["period_end"],"| fonte:",h["source"])
+            for k,v in h["values"].items():
+                print(k,":",str(v.quantize(Decimal(".01")))+" dias" if v is not None else "Não calculado")
+        for line in cash["limitations"]:
             print("-",line)
     for line in r["limitations"]:
         print("-",line)

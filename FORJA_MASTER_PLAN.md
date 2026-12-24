@@ -60,3 +60,6 @@ Primeira entrega em SYNCHRONIZATION.md: atualização integral por empresa, veri
 
 ## Inteligência financeira avançada inicial
 FINANCIAL_ADVANCED.md: custo de oportunidade do capital, armazenagem e excesso acima do limite explícito, comparação por cenário e valor bruto individual de ordens para revisão. Incluir na matriz final os parâmetros por SKU/unidade e taxa anual, vigência, origem e critérios de aceite financeiro. Não somar exposição e benefício nem prometer caixa liberado; fluxo de caixa, CCC e registro de benefícios realizados permanecem próximos passos.
+
+## Caixa e capital de giro
+CASHFLOW.md: eventos de caixa operacionais condicionais, pedidos firmes separados de previsão, custo de conversão desembolsável sem duplicar materiais, títulos de abertura, prazos e cauda após horizonte. CCC histórico com médias e fluxos contábeis do mesmo período. Incluir SE1/SE2 candidatos e fontes de Controladoria na matriz final, vínculo de títulos/documentos, critérios de conciliação e campos por unidade. Não equivale a fluxo bancário completo. Integração nativa financeira, parcelamentos, tributos e comprovação de benefícios ainda pendentes.
