@@ -1,0 +1,57 @@
+{
+  "company_id": "empresa_a",
+  "as_of": "2027-01-04",
+  "currency": "BRL",
+  "synthetic": true,
+  "items": {
+    "PA-A": {
+      "unit": "UN",
+      "stock_unit_cost": 20,
+      "purchase_unit_cost": null,
+      "sale_net_price": 30,
+      "variable_unit_cost": 20,
+      "source": "Premissa fictícia FORJA — não é preço de cliente"
+    },
+    "PA-B": {
+      "unit": "UN",
+      "stock_unit_cost": 15,
+      "purchase_unit_cost": null,
+      "sale_net_price": 25,
+      "variable_unit_cost": 15,
+      "source": "Premissa fictícia FORJA — não é preço de cliente"
+    },
+    "PI-BASE": {
+      "unit": "UN",
+      "stock_unit_cost": 12,
+      "purchase_unit_cost": null,
+      "sale_net_price": null,
+      "variable_unit_cost": null,
+      "source": "Premissa fictícia FORJA — não é preço de cliente"
+    },
+    "MP-RES": {
+      "unit": "KG",
+      "stock_unit_cost": 10,
+      "purchase_unit_cost": 10,
+      "sale_net_price": null,
+      "variable_unit_cost": null,
+      "source": "Premissa fictícia FORJA — não é preço de cliente"
+    },
+    "MP-EMB": {
+      "unit": "UN",
+      "stock_unit_cost": 1,
+      "purchase_unit_cost": 1,
+      "sale_net_price": null,
+      "variable_unit_cost": null,
+      "source": "Premissa fictícia FORJA — não é preço de cliente"
+    },
+    "MP-EXC": {
+      "unit": "KG",
+      "stock_unit_cost": 5,
+      "purchase_unit_cost": 5,
+      "sale_net_price": null,
+      "variable_unit_cost": null,
+      "source": "Premissa fictícia FORJA — não é preço de cliente"
+    }
+  },
+  "recorded_losses": null
+}

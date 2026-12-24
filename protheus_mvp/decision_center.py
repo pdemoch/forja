@@ -22,11 +22,12 @@ from manual import CHAPTERS, REFERENCES, TABLES, catalog
 from oracle import answer
 from process_flow import STEPS, readiness, trace
 from route_sources import describe as describe_routes
+from financial import evaluate_financial, demo_inputs, money, METRICS
 from local_routing import candidate as routing_candidate, serialize_lines
 from pipeline import run_pipeline, unavailable, complete, EXPECTED, STAGE_NAMES
 
 COMPANIES={"empresa_a":"Indústria Alfa · MTS","empresa_b":"Indústria Beta · MTO"}
-VIEWS={"overview":"Visão geral","diagnostic":"Diagnóstico","flow":"Fluxo do processo","purchases":"Compras","production":"Produção","stock":"Estoque","history":"Histórico","settings":"Origem dos dados","complements":"Cadastros FORJA","manual":"Manual","oracle":"Oráculo"}
+VIEWS={"overview":"Visão geral","financial":"Impacto financeiro","diagnostic":"Diagnóstico","flow":"Fluxo do processo","purchases":"Compras","production":"Produção","stock":"Estoque","history":"Histórico","settings":"Origem dos dados","complements":"Cadastros FORJA","manual":"Manual","oracle":"Oráculo"}
 SCENARIOS={"confirmed_only":"Somente compras confirmadas","new_purchases_only":"Novas compras (hipótese)","negotiation_only":"Negociação (hipótese)","negotiation_and_residual_new":"Negociação + compras (hipótese)"}
 STATUS={"passes_fixed_date_screen":"Passou na triagem","blocked":"Bloqueada","outside_horizon":"Fora do horizonte",
         "production_open":"Liberada / aberta","production_planned":"Planejada sem explosão","purchase_confirmed":"Compra confirmada",
@@ -155,7 +156,9 @@ def render(data,company,view,scenario,sku,question="",token="",audit=(),message=
     original=a["original_plan"]
     plan=a["scenario_plan"] if scenario in ("negotiation_only","negotiation_and_residual_new") else original
     products=s["data"]["products"]
-    if view=="flow":
+    if view=="financial":
+        body=financial_page(data,company)
+    elif view=="flow":
         body=flow_page(data,company,scenario,sku)
     elif view=="complements":
         body=complement_page(data,company,scenario,sku,token,audit,message)
@@ -275,6 +278,25 @@ def routing_forms(data,hidden):
     body+=table(["Produto","Sequência","Operação","Preferência","Máquina","Minutos por unidade","Preparação","Origem"],[(*r,data["route_origins"].get(r[0],"—")) for r in describe_routes(data["routes"])])
     for k,rows in sorted(state["routes"].items()):
         body+='<details><summary>'+esc("Roteiro local completo — "+k)+'</summary><pre>'+esc(serialize_lines(rows))+'</pre></details>'
+    return body
+
+def financial_page(data,company):
+    # Demonstration only: never silently reuse dummy prices for imported data.
+    if data["profile"]["source"]["kind"]!="csv_fixture":
+        return section("Impacto financeiro","<p>Importe parâmetros financeiros homologados. Nenhum preço padrão é atribuído.</p>")
+    r=evaluate_financial(data,demo_inputs(company))
+    c=r["comparison"]
+    body=section("Impacto financeiro — valores fictícios",cards([
+        ("Novas compras evitáveis",money(c["new_purchase_avoidance_vs_buy_only"]),"Comparação: novas compras sem negociação versus com negociação"),
+        ("Margem de contribuição em risco reduzida",money(c["margin_risk_reduction_vs_confirmed"]),"Comparação: carteira confirmada versus cenário ajustado"),
+        ("Perdas históricas registradas","Não informadas","Não significa zero")]),"Simulação de 90 dias com preços e custos ilustrativos. Os valores não são somáveis nem representam economia comprovada.")
+    cases=r["scenarios"]
+    keys=("confirmed_only","new_purchases_only","negotiation_and_residual_new")
+    body+=section("Antes e depois",table(["Indicador","Carteira confirmada","Comprar sem negociar","Negociar + comprar"],[(label,*(money(cases[k][m]["value"]) for k in keys)) for m,label in METRICS.items()]+[("OPs bloqueadas",*(cases[k]["blocked_orders"] for k in keys))]))
+    body+=section("Onde está o capital?",table(["Estoque atual","Valor de referência"],[("Elegível",money(r["current_eligible_stock"]["value"])),("Excluído do planejamento",money(r["current_excluded_stock"]["value"]))]),"Estoque não é prejuízo por si só.")
+    body+=section("O que comprar e negociar",table(["Ação","Produto","Quantidade","Custo unitário","Valor estimado","Origem"],[(label,x["sku"],x["quantity"],money(x["rate"]),money(x["value"]),x["source"]) for key,label in (("new_purchase","Comprar"),("negotiated_purchase","Negociar saldo")) for x in cases["negotiation_and_residual_new"][key]["details"]]))
+    body+=section("OPs bloqueadas — valor individual",table(["OP","Produto","Quantidade","Valor de referência"],[(x["id"],x["sku"],x["quantity"],money(x["valuation"]["value"])) for x in cases["confirmed_only"]["blocked_order_values"]]),"Não somar valores de OPs em níveis diferentes nem tratá-los como perdas.")
+    body+=section("Limites","".join("<p>"+esc(x)+"</p>" for x in r["limitations"]))
     return body
 
 def complement_page(data,company,scenario,sku,token,audit,message):

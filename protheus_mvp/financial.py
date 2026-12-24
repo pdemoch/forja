@@ -1,0 +1,198 @@
+"""Monetary impact of comparable planning scenarios; never invent actual loss."""
+import argparse
+import json
+from collections import defaultdict
+from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
+from normalizer import ROOT, ConfigurationError, require, qty, text
+
+ZERO=Decimal(0)
+METRICS={
+    "new_purchase":"Novas compras previstas",
+    "negotiated_purchase":"Saldo existente a negociar (valor de referência)",
+    "revenue_risk":"Receita líquida associada à demanda não atendida no fim",
+    "margin_risk":"Margem de contribuição associada à demanda não atendida no fim",
+    "ending_stock":"Estoque elegível projetado no fim",
+    "average_stock":"Estoque elegível médio projetado",
+}
+FIELDS=("stock_unit_cost","purchase_unit_cost","sale_net_price","variable_unit_cost")
+CATEGORIES=("purchase","production","inventory","service")
+
+def read_inputs(path,snapshot):
+    raw=json.loads(Path(path).read_text(encoding="utf-8"))
+    return validate_inputs(raw,snapshot)
+
+def validate_inputs(raw,snapshot):
+    require(raw["company_id"]==snapshot["company_id"] and raw["as_of"]==snapshot["snapshot_date"],"Parâmetros de outra empresa ou data-base")
+    require(raw["currency"]=="BRL","Nesta versão, valores devem estar convertidos para BRL")
+    require(type(raw["synthetic"]) is bool,"Identifique se os parâmetros são fictícios")
+    products=snapshot["data"]["products"]
+    params={}
+    for sku,row in raw["items"].items():
+        require(sku in products,"Produto financeiro desconhecido: "+sku)
+        require(row["unit"]==products[sku]["unit"],"Unidade financeira divergente: "+sku)
+        source=text(row["source"],"Origem financeira")
+        p={k:qty(row[k],sku+"/"+k) for k in FIELDS if row.get(k) is not None}
+        if "sale_net_price" in p and "variable_unit_cost" in p:
+            require(p["sale_net_price"]>=p["variable_unit_cost"],"Margem negativa requer política específica: "+sku)
+        params[sku]={**p,"source":source,"unit":row["unit"]}
+    losses=raw.get("recorded_losses")
+    start=raw.get("loss_period_start")
+    if losses is not None:
+        require(isinstance(losses,list) and start is not None,"Informe período de perdas registradas")
+        start=date.fromisoformat(start).isoformat()
+        require(start<snapshot["snapshot_date"],"Período histórico inválido")
+        seen=set()
+        clean=[]
+        for row in losses:
+            key=text(row["id"],"Identificador de perda")
+            require(key not in seen,"Perda registrada duplicada: "+key)
+            seen.add(key)
+            when=date.fromisoformat(row["date"]).isoformat()
+            require(start<=when<snapshot["snapshot_date"],"Perda fora do período histórico")
+            require(row["category"] in CATEGORIES,"Categoria de perda inválida")
+            clean.append({"id":key,"date":when,"category":row["category"],"amount":qty(row["amount"],"Valor da perda",Decimal("0.01")),"evidence":text(row["evidence"],"Documento/evidência"),"source":text(row["source"],"Origem da perda")})
+        losses=clean
+    return {"items":params,"currency":"BRL","synthetic":raw["synthetic"],"recorded_losses":losses,"loss_period_start":start}
+
+def value_amounts(amounts,params,fields):
+    total=ZERO
+    details=[]
+    missing=[]
+    for sku,amount in sorted(amounts.items()):
+        if not amount:
+            continue
+        row=params.get(sku,{})
+        absent=[f for f in fields if f not in row]
+        if absent:
+            missing.append({"sku":sku,"fields":absent,"quantity":amount})
+            continue
+        rate=row[fields[0]] if len(fields)==1 else row[fields[0]]-row[fields[1]]
+        value=amount*rate
+        total+=value
+        details.append({"sku":sku,"quantity":amount,"rate":rate,"value":value,"source":row["source"]})
+    return {"value":None if missing else total,"known_subtotal":total,"missing":missing,"details":details}
+
+def amounts(rows):
+    out=defaultdict(lambda:ZERO)
+    for row in rows:
+        out[row["sku"]]+=row["quantity"]
+    return dict(out)
+
+def scenario_metrics(screen,allocations,params):
+    days=screen["inventory"]
+    require(bool(days),"Cenário sem projeção de estoque")
+    end=days[-1]
+    averages={sku:sum((r["stock"][sku] for r in days),ZERO)/Decimal(len(days)) for sku in end["stock"]}
+    backlog=end["commercial_backlog"]
+    return {
+        "new_purchase":value_amounts(amounts(r for r in screen["purchase_scenario"] if r["included"]),params,("purchase_unit_cost",)),
+        "negotiated_purchase":value_amounts(amounts(allocations),params,("purchase_unit_cost",)),
+        "revenue_risk":value_amounts(backlog,params,("sale_net_price",)),
+        "margin_risk":value_amounts(backlog,params,("sale_net_price","variable_unit_cost")),
+        "ending_stock":value_amounts(end["stock"],params,("stock_unit_cost",)),
+        "average_stock":value_amounts(averages,params,("stock_unit_cost",)),
+        "blocked_orders":sum(r["status"]=="blocked" for r in screen["orders"]),
+        "blocked_order_values":[{"id":r["id"],"sku":r["sku"],"quantity":r["quantity"],"valuation":value_amounts({r["sku"]:r["quantity"]},params,("stock_unit_cost",))} for r in screen["orders"] if r["status"]=="blocked"],
+    }
+
+def difference(before,after):
+    return None if before is None or after is None else before-after
+
+def evaluate_financial(data,raw):
+    snapshot=data["snapshot"]
+    require(snapshot is not None and data["analysis"] is not None and "screens" in data["analysis"],"Cenários de materiais/capacidade indisponíveis")
+    inputs=validate_inputs(raw,snapshot)
+    params=inputs["items"]
+    a=data["analysis"]
+    cases={}
+    for name,screen in a["screens"].items():
+        alloc=a["allocations"] if name in ("negotiation_only","negotiation_and_residual_new") else []
+        cases[name]=scenario_metrics(screen,alloc,params)
+    base=cases["confirmed_only"]
+    ref=cases["new_purchases_only"]
+    adjusted=cases["negotiation_and_residual_new"]
+    losses=inputs["recorded_losses"]
+    historical=None
+    if losses is not None:
+        categories=defaultdict(lambda:ZERO)
+        for r in losses:
+            categories[r["category"]]+=r["amount"]
+        historical={"period_start":inputs["loss_period_start"],"period_end_exclusive":snapshot["snapshot_date"],"total":sum(categories.values(),ZERO),"categories":dict(categories),"events":losses}
+    stock=snapshot["data"]["stock"]
+    return {"company_id":snapshot["company_id"],"as_of":snapshot["snapshot_date"],"horizon_end":snapshot["horizon_end"],"currency":"BRL","synthetic":inputs["synthetic"],
+            "actual_recorded":historical,
+            "current_eligible_stock":value_amounts({k:r["physical"] for k,r in stock.items()},params,("stock_unit_cost",)),
+            "current_excluded_stock":value_amounts({k:r["excluded"] for k,r in stock.items()},params,("stock_unit_cost",)),
+            "scenarios":cases,
+            "comparison":{"new_purchase_avoidance_vs_buy_only":difference(ref["new_purchase"]["value"],adjusted["new_purchase"]["value"]),
+                          "revenue_risk_reduction_vs_confirmed":difference(base["revenue_risk"]["value"],adjusted["revenue_risk"]["value"]),
+                          "margin_risk_reduction_vs_confirmed":difference(base["margin_risk"]["value"],adjusted["margin_risk"]["value"]),
+                          "average_stock_change_vs_buy_only":difference(adjusted["average_stock"]["value"],ref["average_stock"]["value"]),
+                          "revenue_risk_reduction_vs_buy_only":difference(ref["revenue_risk"]["value"],adjusted["revenue_risk"]["value"])},
+            "limitations":["Valores de cenários não são prejuízos realizados nem caixa liberado.",
+                           "Receita e margem em risco usam saldo de demanda ao fim, inclusive previsão MTS; não são vendas perdidas comprovadas.",
+                           "Compras novas valoradas a custo de referência: não são pagamentos; negociação de saldo existente pode exigir desembolso.",
+                           "Estoque é ativo, não prejuízo; estoque excluído não é necessariamente obsoleto.",
+                           "Valores de OPs bloqueadas são individuais e não devem ser somados entre níveis produtivos.",
+                           "Perdas registradas dependem de evidência informada e conciliação contábil; não somar com riscos ou com compras evitáveis.",
+                           "Não há custo real por ordem, custo de urgência, multas, impostos detalhados, custo de capital ou data de pagamento neste módulo."]}
+
+def money(value):
+    if value is None:
+        return "Não calculado"
+    s=format(value.quantize(Decimal("0.01"),rounding=ROUND_HALF_UP),",.2f").replace(",","_").replace(".",",").replace("_",".")
+    return "R$ "+s
+
+def demo_inputs(company):
+    raw=json.loads((ROOT/"finance_demo.json").read_text(encoding="utf-8"))
+    raw["company_id"]=company
+    return raw
+
+def show(r):
+    print("FORJA | IMPACTO FINANCEIRO |",r["company_id"],"|",r["as_of"],"a",r["horizon_end"])
+    print("PARÂMETROS FICTÍCIOS" if r["synthetic"] else "Parâmetros informados; exigem homologação")
+    actual=r["actual_recorded"]
+    print("Perdas históricas registradas:",money(actual["total"]) if actual is not None else "Não informadas — não significa zero")
+    print("Estoque elegível atual:",money(r["current_eligible_stock"]["value"]))
+    print("Estoque excluído atual:",money(r["current_excluded_stock"]["value"]))
+    for case,values in r["scenarios"].items():
+        print("\n",case,"| OPs bloqueadas:",values["blocked_orders"])
+        for key,label in METRICS.items():
+            m=values[key]
+            print(" ",label,":",money(m["value"]))
+            for row in m["missing"]:
+                print("  FALTA:",row["sku"],", ".join(row["fields"]))
+    print("\nCOMPARAÇÃO (não somar)")
+    for k,v in r["comparison"].items():
+        print(k,":",money(v))
+    for line in r["limitations"]:
+        print("-",line)
+
+def main():
+    from decision_center import load_company
+    from connectors import open_snapshot
+    from pipeline import run_pipeline
+    parser=argparse.ArgumentParser()
+    parser.add_argument("company",nargs="?",choices=("empresa_a","empresa_b"))
+    parser.add_argument("--origem",type=Path,help="Cópia mapeada da FORJA")
+    group=parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--demo",action="store_true")
+    group.add_argument("--parametros",type=Path)
+    args=parser.parse_args()
+    try:
+        require(bool(args.company)!=bool(args.origem),"Informe empresa de demonstração ou --origem")
+        require(not args.demo or args.company is not None,"Parâmetros fictícios só podem ser usados com a demonstração")
+        if args.origem:
+            p,db=open_snapshot(args.origem)
+            data=run_pipeline(p,db)
+        else:
+            data=load_company(args.company)
+        raw=demo_inputs(args.company) if args.demo else json.loads(args.parametros.read_text(encoding="utf-8"))
+        show(evaluate_financial(data,raw))
+    except (ConfigurationError,ValueError,KeyError,TypeError,OSError) as exc:
+        parser.exit(2,"BLOQUEADO: "+str(exc)+"\n")
+
+if __name__=="__main__":
+    main()
