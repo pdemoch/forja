@@ -46,3 +46,5 @@ Validação parcial: demos lot_demo e yield_demo executadas com sucesso em Alfa/
 Validação local no commit 8920603: 236 testes OK em 30,038 s; quatro bancos industriais executados. Nova entrega [COMMERCIAL_SERVICE.md](protheus_mvp/COMMERCIAL_SERVICE.md), demo python -B service_demo.py all, 246 testes previstos (10 novos, não executados).
 
 Revisão da trilha comercial: 247 testes previstos (11 novos desde 236 confirmados); atendimento por item reconciliado com saldo diário antes do caixa.
+
+Validação 14aa700: 247 testes OK (25,624 s) e quatro demos de compromissos comerciais. Nova entrega [UNIT_CONVERSION.md](protheus_mvp/UNIT_CONVERSION.md), demo python -B unit_demo.py all, 257 testes previstos, ainda não executados.

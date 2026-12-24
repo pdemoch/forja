@@ -101,8 +101,12 @@ class Reader:
         self.db = connection
         self.tables = profile["tables"]
         self.audit = {}
+        from unit_conversion import Converter
+        self.converter=Converter(profile)
 
     def rows(self, alias, fields):
+        requested=tuple(fields)
+        fields=self.converter.expanded(alias,requested)
         require(alias in self.tables, "Tabela lógica não configurada: " + alias)
         cfg = self.tables[alias]
         source = cfg["source"]
@@ -130,7 +134,10 @@ class Reader:
                 removed += 1
                 continue
             rows.append(dict(zip(fields, values[:-1])))
+        rows,converted=self.converter.convert(self,alias,requested,rows)
         self.audit[alias] = {"source": source, "physical_branch": branch[0], "active": len(rows), "deleted": removed}
+        if alias in self.converter.tables:
+            self.audit[alias]["converted_rows"]=converted
         return rows
 
 def normalize(profile, database):
@@ -197,6 +204,7 @@ def _normalize(profile, database):
                               "unit":text(row["B1_UM"],code+" unidade"),"planning_enabled":flag in include,
                               "lead_days":int(lead),"safety_stock":qty(p[param_fields["safety"]],code+" segurança"),
                               "lot_multiple":qty(p[param_fields["lot_multiple"]],code+" lote",Decimal("0.000000001"))}
+        reader.converter.verify(reader)
         from procurement import apply_policy
         apply_policy(profile,reader,products)
         from manufacturing_yield import apply_policy as apply_yield

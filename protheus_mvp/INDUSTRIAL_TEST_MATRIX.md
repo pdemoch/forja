@@ -30,3 +30,6 @@ MANUFACTURING_YIELD.md: quantidade boa/bruta, perda esperada, múltiplo bruto, B
 
 ## Atendimento por pedido
 COMMERCIAL_SERVICE.md: política por item, prioridade, prazo e shelf, fila firme/previsão, trilha de atendimento e gate de compromisso na seleção. MRP agregado e política de reserva/cancelamento ainda pendentes. 10 testes previstos, não confirmados.
+
+## Conversão de unidades
+UNIT_CONVERSION.md: duas fontes equivalentes por empresa Alfa/Beta (base e unidade alternativa) com compras/saldos/recebimentos em sacos, BOM em gramas, vendas em caixas. Conciliação após conversão, testes de equivalência e unidade desconhecida. 10 novos testes previstos; execução ainda pendente. Não implica conversões variáveis nem preço por embalagem automático.

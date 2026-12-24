@@ -51,6 +51,11 @@ def requirements(profile):
         from procurement import HISTORY_SC1,HISTORY_SC7
         result["SC1"].update(HISTORY_SC1)
         result["SC7"].update(HISTORY_SC7)
+    from unit_conversion import Converter,extra_fields
+    conversion=Converter(profile)
+    require(set(conversion.tables)<=set(result),"Fonte de conversão não habilitada no pipeline")
+    for alias,fields in extra_fields(profile).items():
+        result[alias].update(fields)
     return result
 
 def inspect_sources(profile,database):
