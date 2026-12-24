@@ -10,6 +10,8 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
+from typing import Literal
+from .openapi_connector import ConnectorInput, ScopeInput, scan_document, check_url
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
@@ -31,6 +33,7 @@ ITEMS = {
 class WorkspaceInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=100)
+    kind: Literal["demo", "external"] = "demo"
 
 class ExecutionInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -81,6 +84,15 @@ def create_app(db_path=None, admin_token=None):
                 id TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT NOT NULL,
                 discovery TEXT NOT NULL DEFAULT 'none'
             );
+            CREATE TABLE IF NOT EXISTS external_workspaces (
+                workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id)
+            );
+            CREATE TABLE IF NOT EXISTS connectors (
+                id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES external_workspaces(workspace_id),
+                url TEXT NOT NULL, title TEXT NOT NULL, api_version TEXT NOT NULL,
+                capabilities TEXT NOT NULL, approved TEXT, checked_at TEXT NOT NULL,
+                UNIQUE(workspace_id,url)
+            );
             CREATE TABLE IF NOT EXISTS versions (
                 id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id),
                 spec TEXT NOT NULL, status TEXT NOT NULL, validation TEXT, approved_at TEXT
@@ -112,6 +124,13 @@ def create_app(db_path=None, admin_token=None):
         if not row or not hmac.compare_digest(row["token_hash"], digest(value)):
             raise HTTPException(404, "workspace_not_found")
         return row
+
+    def kind(conn, workspace_id):
+        return "external" if conn.execute("SELECT 1 FROM external_workspaces WHERE workspace_id=?", (workspace_id,)).fetchone() else "demo"
+
+    def require_kind(conn, workspace_id, expected):
+        if kind(conn, workspace_id) != expected:
+            raise HTTPException(409, "operation_not_available_for_workspace_type")
 
     def version(conn, workspace_id, version_id):
         row = conn.execute(
@@ -171,18 +190,75 @@ def create_app(db_path=None, admin_token=None):
         with db() as conn:
             conn.execute("INSERT INTO workspaces(id,name,token_hash) VALUES (?,?,?)",
                          (workspace_id, body.name, digest(key)))
-        return {"id": workspace_id, "name": body.name, "token": key}
+            if body.kind == "external":
+                conn.execute("INSERT INTO external_workspaces VALUES (?)", (workspace_id,))
+        return {"id": workspace_id, "name": body.name, "token": key, "kind": body.kind}
 
     @app.get("/api/v1/workspaces/{workspace_id}")
     def read_workspace(workspace_id: str, value: str = Depends(bearer)):
         with db() as conn:
             row = authorize(conn, workspace_id, value)
-            return {"id": row["id"], "name": row["name"], "discovery": row["discovery"]}
+            return {"id": row["id"], "name": row["name"], "discovery": row["discovery"], "kind": kind(conn, workspace_id)}
+
+    def connector_view(row):
+        return {"id": row["id"], "url": row["url"], "title": row["title"],
+                "api_version": row["api_version"], "checked_at": row["checked_at"],
+                "status": "approved" if row["approved"] is not None else "review",
+                "capabilities": json.loads(row["capabilities"]),
+                "approved": json.loads(row["approved"]) if row["approved"] is not None else []}
+
+    @app.get("/api/v1/workspaces/{workspace_id}/connectors")
+    def list_connectors(workspace_id: str, value: str = Depends(bearer)):
+        with db() as conn:
+            authorize(conn, workspace_id, value)
+            require_kind(conn, workspace_id, "external")
+            return [connector_view(r) for r in conn.execute(
+                "SELECT * FROM connectors WHERE workspace_id=? ORDER BY rowid DESC", (workspace_id,))]
+
+    @app.post("/api/v1/workspaces/{workspace_id}/connectors", status_code=201)
+    def add_connector(workspace_id: str, body: ConnectorInput, value: str = Depends(bearer)):
+        with db() as conn:
+            authorize(conn, workspace_id, value)
+            require_kind(conn, workspace_id, "external")
+            if conn.execute("SELECT 1 FROM connectors WHERE workspace_id=? AND url=?", (workspace_id, body.url)).fetchone():
+                raise HTTPException(409, "connector_already_registered")
+            if conn.execute("SELECT COUNT(*) FROM connectors WHERE workspace_id=?", (workspace_id,)).fetchone()[0] >= 10:
+                raise HTTPException(409, "connector_limit_reached")
+        # Do not hold a transaction during network I/O. Only the explicitly allowed document is fetched.
+        url = check_url(body.url)
+        catalog = scan_document(url, body.bearer_token.get_secret_value() if body.bearer_token else None)
+        connector_id = uid()
+        with db() as conn:
+            authorize(conn, workspace_id, value)
+            require_kind(conn, workspace_id, "external")
+            try:
+                conn.execute("INSERT INTO connectors VALUES (?,?,?,?,?,?,?,?)",
+                             (connector_id, workspace_id, url, catalog["title"], catalog["api_version"],
+                              json.dumps(catalog["capabilities"]), None, utc()))
+            except sqlite3.IntegrityError:
+                raise HTTPException(409, "connector_already_registered")
+            return connector_view(conn.execute("SELECT * FROM connectors WHERE id=?", (connector_id,)).fetchone())
+
+    @app.post("/api/v1/workspaces/{workspace_id}/connectors/{connector_id}/approve")
+    def approve_scope(workspace_id: str, connector_id: str, body: ScopeInput, value: str = Depends(bearer)):
+        with db() as conn:
+            authorize(conn, workspace_id, value)
+            require_kind(conn, workspace_id, "external")
+            row = conn.execute("SELECT * FROM connectors WHERE workspace_id=? AND id=?", (workspace_id, connector_id)).fetchone()
+            if not row:
+                raise HTTPException(404, "connector_not_found")
+            eligible = {c["id"] for c in json.loads(row["capabilities"]) if c["candidate_read"]}
+            if not body.capability_ids or len(set(body.capability_ids)) != len(body.capability_ids) or not set(body.capability_ids) <= eligible:
+                raise HTTPException(422, "scope_must_contain_only_read_candidates")
+            conn.execute("UPDATE connectors SET approved=? WHERE id=? AND workspace_id=?",
+                         (json.dumps(body.capability_ids), connector_id, workspace_id))
+            return connector_view(conn.execute("SELECT * FROM connectors WHERE id=?", (connector_id,)).fetchone())
 
     @app.post("/api/v1/workspaces/{workspace_id}/discoveries")
     def discover(workspace_id: str, value: str = Depends(bearer)):
         with db() as conn:
             row = authorize(conn, workspace_id, value)
+            require_kind(conn, workspace_id, "demo")
             if row["discovery"] == "approved":
                 raise HTTPException(409, "already_approved")
             conn.execute("UPDATE workspaces SET discovery='review' WHERE id=?", (workspace_id,))
@@ -192,6 +268,7 @@ def create_app(db_path=None, admin_token=None):
     def approve_discovery(workspace_id: str, value: str = Depends(bearer)):
         with db() as conn:
             authorize(conn, workspace_id, value)
+            require_kind(conn, workspace_id, "demo")
             if conn.execute("UPDATE workspaces SET discovery='approved' WHERE id=? AND discovery='review'",
                             (workspace_id,)).rowcount != 1:
                 raise HTTPException(409, "invalid_transition")
@@ -201,6 +278,7 @@ def create_app(db_path=None, admin_token=None):
     def propose(workspace_id: str, value: str = Depends(bearer)):
         with db() as conn:
             row = authorize(conn, workspace_id, value)
+            require_kind(conn, workspace_id, "demo")
             if row["discovery"] != "approved":
                 raise HTTPException(409, "discovery_not_approved")
             version_id = uid()

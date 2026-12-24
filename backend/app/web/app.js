@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const state = {workspace:null, token:null, versions:[], runs:[], selected:"", busy:false};
+const state = {workspace:null, token:null, versions:[], runs:[], selected:"", busy:false, connectors:[]};
 const base = "/api/v1/workspaces";
 const statusNames = {draft:"Rascunho",awaiting_approval:"Aguardando aprovação",approved:"Aprovada",published:"Publicada",rejected:"Rejeitada",succeeded:"Sucesso",failed:"Falha",none:"Não iniciada",review:"Em revisão"};
 function message(text,error=false){$("notice").textContent=text;$("notice").classList.toggle("error",error);}
@@ -81,6 +81,40 @@ function renderAgent(w,v){
   for(const c of cases){const el=document.createElement("div");el.className="validation-case";el.dataset.passed=String(c.passed);el.textContent=(c.passed?"✓ ":"✕ ")+(caseNames[c.case]||c.case)+(c.passed?" — aprovado":" — reprovado");$("validationCases").append(el);}
   $("spec").textContent=JSON.stringify({status,spec,validation:v.validation},null,2);
 }
+function element(tag,text,cls){
+  const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;
+}
+function renderConnectors(){
+  const external=state.workspace?.kind==="external",list=$("connectorList");
+  $("connectorArea").hidden=!external;$("externalNext").hidden=!external;
+  for(const id of ["bigorna","arsenal","torre"])$(id).hidden=external;
+  for(const link of document.querySelectorAll('nav a[href="#bigorna"],nav a[href="#arsenal"],nav a[href="#torre"]'))link.hidden=external;
+  $("connectorScan").disabled=state.busy||!external;
+  list.replaceChildren();
+  if(!external)return;
+  const approvedCount=state.connectors.reduce((sum,c)=>sum+c.approved.length,0);
+  $("externalStatus").textContent=state.connectors.length+" conexão(ões) descoberta(s) · "+approvedCount+" capacidade(s) autorizada(s) para uso futuro.";
+  if(!state.connectors.length)list.append(element("p","Nenhuma conexão cadastrada. Informe a URL OpenAPI do sistema.","empty-state"));
+  for(const c of state.connectors){
+    const card=element("article",undefined,"connector-card");
+    const title=element("h3",c.title+" · "+c.api_version);
+    card.append(element("p","REST / OPENAPI · DOCUMENTO LIDO","eyebrow"),title,element("p",c.url,"subtle"),element("p","Verificado em "+c.checked_at+" · "+c.capabilities.length+" operações documentadas","subtle"));
+    const counts=element("div",undefined,"connector-counts");counts.append(element("strong",c.capabilities.filter(x=>x.candidate_read).length+" candidatas a leitura"),element("span",c.approved.length+" autorizadas · execução bloqueada"));
+    card.append(counts);
+    const form=element("form");const groups=new Map();
+    for(const cap of c.capabilities){
+      const group=cap.group||"Outras capacidades";
+      if(!groups.has(group)){const section=element("section",undefined,"cap-group");section.append(element("h4",group));groups.set(group,section);form.append(section);}
+      const label=element("label",undefined,"capability-row");
+      const input=document.createElement("input");input.type="checkbox";input.value=cap.id;input.checked=c.approved.includes(cap.id);input.disabled=state.busy||!cap.candidate_read;
+      const description=element("div");description.append(element("strong",cap.summary||cap.path),element("small",cap.method+" "+cap.path),element("small",cap.candidate_read?"Candidata a leitura · revisar efeito real":"Bloqueada nesta fase"));
+      label.append(input,description);groups.get(group).append(label);
+    }
+    const button=element("button","Autorizar capacidades selecionadas","primary");button.type="submit";button.disabled=state.busy||!c.capabilities.some(x=>x.candidate_read);form.append(button);
+    form.onsubmit=e=>{e.preventDefault();const ids=Array.from(form.querySelectorAll("input:checked")).map(x=>x.value);if(!ids.length){message("Selecione pelo menos uma capacidade candidata a leitura.",true);return;}action(async()=>{await api(path()+"/connectors/"+encodeURIComponent(c.id)+"/approve","POST",{capability_ids:ids});await refresh();message("Escopo autorizado. Nenhum endpoint de negócio foi executado.");});};
+    card.append(form);list.append(card);
+  }
+}
 function render(){
   const w=state.workspace,v=current(),s=v?.status,d=w?.discovery,disabled=state.busy;
   $("active").textContent=w?.name||"Nenhuma conectada";
@@ -94,6 +128,7 @@ function render(){
   state.versions.forEach(x=>select.add(new Option(x.spec.name+" · "+(statusNames[x.status]||x.status)+" · "+x.id.slice(0,8),x.id)));
   select.value=state.selected;
   renderAgent(w,v);
+  renderConnectors();
   $("runSummary").hidden=!w;
   $("historyTotal").textContent=state.runs.length;
   $("historyAlerts").textContent=state.runs.filter(r=>r.status==="succeeded"&&r.result?.alert===true).length;
@@ -114,10 +149,11 @@ function render(){
 async function refresh(){
   const [workspace,versions,runs]=await Promise.all([api(path()),api(path()+"/versions"),api(path()+"/executions")]);
   state.workspace=workspace;state.versions=versions;state.runs=runs;
+  state.connectors=workspace.kind==="external"?await api(path()+"/connectors"):[];
   if(!current())state.selected=versions[0]?.id||"";
 }
 function clearCredentials(){$("credentials").hidden=true;$("newKey").value="";$("newId").value="";$("newKey").type="password";}
-function reset(){state.workspace=null;state.token=null;state.versions=[];state.runs=[];state.selected="";showRun(null);clearCredentials();}
+function reset(){state.workspace=null;state.token=null;state.versions=[];state.runs=[];state.connectors=[];state.selected="";$("connectorKey").value="";$("connectorUrl").value="";showRun(null);clearCredentials();}
 async function action(fn){
   if(state.busy)return;
   state.busy=true;document.body.classList.add("busy");render();
@@ -125,8 +161,8 @@ async function action(fn){
 }
 $("create").addEventListener("submit",e=>{e.preventDefault();action(async()=>{
   const admin=$("admin").value;$("admin").value="";
-  const w=await api(base,"POST",{name:$("name").value.trim()},admin);
-  reset();state.workspace={id:w.id,name:w.name,discovery:"none"};state.token=w.token;
+  const w=await api(base,"POST",{name:$("name").value.trim(),kind:$("workspaceKind").value},admin);
+  reset();state.workspace={id:w.id,name:w.name,discovery:"none",kind:w.kind};state.token=w.token;
   $("newId").value=w.id;$("newKey").value=w.token;$("credentials").hidden=false;
   $("wid").value=w.id;await refresh();message("Oficina criada. Guarde o ID e o token antes de sair.");
 });});
@@ -135,6 +171,11 @@ $("connect").addEventListener("submit",e=>{e.preventDefault();action(async()=>{
   const w=await api(base+"/"+encodeURIComponent(id),"GET",undefined,token);
   reset();state.workspace=w;state.token=token;await refresh();message("Oficina conectada.");
 });});
+$("connectorForm").onsubmit=e=>{e.preventDefault();action(async()=>{
+  const url=$("connectorUrl").value.trim(),key=$("connectorKey").value;$("connectorKey").value="";
+  await api(path()+"/connectors","POST",{url,bearer_token:key||null});
+  $("connectorUrl").value="";await refresh();message("Documento OpenAPI recebido. Revise as capacidades antes de autorizar.");
+});};
 $("showKey").onclick=()=>{$("newKey").type=$("newKey").type==="password"?"text":"password";};
 $("disconnect").onclick=()=>{reset();$("key").value="";$("admin").value="";message("Oficina desconectada.");render();};
 $("version").onchange=()=>{state.selected=$("version").value;showRun(null);render();};
