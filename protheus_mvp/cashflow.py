@@ -185,6 +185,10 @@ def cash_scenario(snapshot,screen,params,policy):
     for r in screen["conditional_receipts"]:
         if first<=r["due"]<=last:
             event("negotiated_purchase",r["id"],r["sku"],r["quantity"],r["due"],"out","purchase_unit_cost","purchase_days")
+    for r in screen.get("transfer_receipts",[]):
+        require(r["cost"]>=ZERO and r["payment_date"]>=first,"Custo/pagamento de transferência inválido")
+        if r["cost"]:
+            events.append({"id":r["id"],"sku":r["sku"],"kind":"internal_transfer","date":r["payment_date"],"operational_date":first,"direction":"out","quantity":r["quantity"],"amount":r["cost"],"source":r["source"]})
     for r in screen["purchase_scenario"]:
         if r["included"]:
             event("new_purchase",r["id"],r["sku"],r["quantity"],r["conditional_arrival"],"out","purchase_unit_cost","purchase_days")

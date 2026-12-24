@@ -48,3 +48,5 @@ Validação local no commit 8920603: 236 testes OK em 30,038 s; quatro bancos in
 Revisão da trilha comercial: 247 testes previstos (11 novos desde 236 confirmados); atendimento por item reconciliado com saldo diário antes do caixa.
 
 Validação 14aa700: 247 testes OK (25,624 s) e quatro demos de compromissos comerciais. Nova entrega [UNIT_CONVERSION.md](protheus_mvp/UNIT_CONVERSION.md), demo python -B unit_demo.py all, 257 testes previstos, ainda não executados.
+
+Validação b04c710: 257 testes OK em 24,453 s, unit_demo all equivalente em Alfa/Beta. Nova entrega [TRANSFER_PORTFOLIO.md](protheus_mvp/TRANSFER_PORTFOLIO.md), demo python -B transfer_demo.py all; 265 testes previstos. Transferência condicional na mesma filial, não multi-filial.

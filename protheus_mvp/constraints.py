@@ -71,6 +71,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
     days = [(first+timedelta(days=i)).isoformat() for i in range((last-first).days+1)]
     data = snapshot["data"]
     require(planning.get("conditional_receipts",[])==data.get("conditional_receipts",[]),"Hipóteses de recebimento incompatíveis")
+    require(planning.get("transfer_receipts",[])==data.get("transfer_receipts",[]),"Hipótese de transferência incompatível")
     products = data["products"]
     jobs = {}
     by_start = defaultdict(list)
@@ -87,6 +88,9 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
     for r in data["confirmed_receipts"]+data.get("conditional_receipts",[]):
         if first_s<=r["due"]<=last_s:
             supply[r["due"]].append((r["sku"],r["quantity"],r["id"],"conditional_receipts" if "order_id" in r else "confirmed_receipts",r.get("order_id")))
+    for r in data.get("transfer_receipts",[]):
+        if first_s<=r["due"]<=last_s:
+            supply[r["due"]].append((r["sku"],r["quantity"],r["id"],"transfer_receipts",None))
     for p in planning["proposals"]:
         if p["kind"]!="purchase":
             continue
@@ -277,6 +281,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             "purchase_scenario":purchase_scenario,"conditional_receipts":list(data.get("conditional_receipts",[])),"capacity":capacity,"inventory":inventory,
             **({"lot_events":{sku:pool.events for sku,pool in lot_pools.items()},"lot_opening_exclusions":data["lot_control"]["exclusions"],"lot_ending":{sku:[dict(x) for x in pool.lots if x["remaining"]] for sku,pool in lot_pools.items()}} if lot_pools else {}),
             **({"commercial_service":service.report()} if service is not None else {}),
+            **({"transfer_receipts":list(data["transfer_receipts"]),"transfer_assumption":True} if data.get("transfer_receipts") else {}),
             **({"timing_mode":"hourly","shift_source":"explicit_dated_windows"} if hourly_mode else {}),
             "limitations":["Triagem de datas fixas: não reprograma OPs bloqueadas.",
                            "Horários explícitos; operação indivisível, sem atravessar pausa ou meia-noite; minutos arredondados para cima. Carga alvo ilustrativa no dia inicial; entrada de produto apenas na data alvo." if hourly_mode else "Roteiro simples: carga no início. Roteiro canônico múltiplo: uma operação por dia, alternativas autorizadas, sem sequência intradiária.",

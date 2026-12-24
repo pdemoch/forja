@@ -96,7 +96,7 @@ def plan(snapshot, basis):
         add_gross(r,"commercial",r["sku"]+"/"+r["due"])
     for r in data["commitments"]:
         add_gross(r,"existing_op_commitment",r["op_id"])
-    for key in ("production","confirmed_receipts","conditional_receipts"):
+    for key in ("production","confirmed_receipts","conditional_receipts","transfer_receipts"):
         for r in data.get(key,[]):
             d = parse_day(r["due"])
             if d < first:
@@ -218,12 +218,13 @@ def plan(snapshot, basis):
             conditional = sum_events([e for e in committed_in[sku,d] if e["origin"]=="conditional_receipts"])
             scheduled = sum_events([e for e in committed_in[sku,d] if e["origin"]=="planned_production"])
             virtual = sum_events([e for e in events if e["origin"]=="planned_parent"])
-            firm = sum_events(committed_in[sku,d])-conditional-scheduled
+            transfer = sum_events([e for e in committed_in[sku,d] if e["origin"]=="transfer_receipts"])
+            firm = sum_events(committed_in[sku,d])-conditional-scheduled-transfer
             suggestions = sum_events(proposed_in[sku,d])
             if not lot_ledgers:
-                base += firm+conditional-existing
-                exposure += firm+conditional+scheduled-all_demand
-                ideal += firm+conditional+scheduled+suggestions-all_demand
+                base += firm+conditional+transfer-existing
+                exposure += firm+conditional+transfer+scheduled-all_demand
+                ideal += firm+conditional+transfer+scheduled+suggestions-all_demand
             else:
                 receipts=committed_in[sku,d]
                 base=lot_ledgers["baseline"].step(d.isoformat(),[e for e in receipts if e["origin"]!="planned_production"],[e for e in events if e["origin"] not in ("proposed_parent","planned_parent")])
@@ -238,7 +239,8 @@ def plan(snapshot, basis):
                           "confirmed_receipts":firm,"conditional_receipts":conditional,"planned_receipts":scheduled,"virtual_planned_demand":virtual,"proposed_receipts":suggestions,
                           "baseline":base,"exposure":exposure,"ideal":ideal,
                           "demand_sources":list(events),"receipt_sources":list(committed_in[sku,d]),
-                          "proposal_sources":list(proposed_in[sku,d])})
+                          "proposal_sources":list(proposed_in[sku,d]),
+                          **({"transfer_receipts":transfer} if data.get("transfer_receipts") else {})})
             if lot_ledgers:
                 daily[-1]["lots"]={k:v.detail() for k,v in lot_ledgers.items()}
         for v in lot_ledgers.values():
@@ -260,6 +262,7 @@ def plan(snapshot, basis):
             "profile_hash":snapshot["profile_hash"],"day_basis":basis,"status":"requirements_only",
             "planning_strategy":strategy,"planned_production":list(data.get("planned_production",[])),
             "conditional_receipts":list(data.get("conditional_receipts",[])),
+            **({"transfer_receipts":list(data["transfer_receipts"])} if data.get("transfer_receipts") else {}),
             "proposals":sorted(proposals,key=lambda r:(r["need_date"],r["sku"])),
             "inventory":ledger,"alerts":alerts,
             "limitations":["Capacidade infinita; sem sequenciamento ou confirmação de materiais.",

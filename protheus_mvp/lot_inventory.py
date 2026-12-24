@@ -69,7 +69,7 @@ def normalize_lots(profile,reader,data,stock_rows,location,first):
         if reason is None:
             opening[sku].append(rec)
         else:
-            exclusions.append({**rec,"reason":reason})
+            exclusions.append({**rec,"reason":reason,"quality":"released" if quality in released else "blocked"})
             if role!="excluded":
                 data["stock"][sku]["physical"]-=q
                 data["stock"][sku]["excluded"]+=q
@@ -81,13 +81,15 @@ def normalize_lots(profile,reader,data,stock_rows,location,first):
         if x["sku"] in policy:
             require(x["id"] in policy[x["sku"]]["receipt_expiry"],"Validade de PC ausente: "+x["id"])
     data["lot_control"]={"policy":policy,"opening":{k:sorted(v,key=lambda x:(x["expiry"],x["id"])) for k,v in opening.items()},
-                         "exclusions":sorted(exclusions,key=lambda x:(x["sku"],x["id"]))}
+                         "exclusions":sorted(exclusions,key=lambda x:(x["sku"],x["id"])),
+                         "excluded_locations":[{"sku":x["B2_COD"].strip(),"location":x["B2_LOCAL"].strip(),"quantity":qty(x["B2_QATU"],"SB2 saldo"),"commitment":qty(x["B2_QEMP"],"Empenho origem"),"reserve":qty(x["B2_RESERVA"],"Reserva origem")} for x in stock_rows if x["B2_COD"].strip() in policy and location(x["B2_COD"].strip(),x["B2_LOCAL"])=="excluded"]}
 
 class Pool:
     def __init__(self,data,sku):
         self.sku=sku
         c=data["lot_control"]
         self.policy=c["policy"][sku]
+        self.transfer_expiry={r["id"]:r["expiry"] for r in data.get("transfer_receipts",[]) if r["sku"]==sku}
         self.lots=[{**x,"remaining":x["quantity"],"origin":"opening"} for x in c["opening"][sku]]
         require(self.stock()==data["stock"][sku]["physical"],"Saldo agregado alterado sem lote: "+sku)
         self.events=[]
@@ -101,6 +103,9 @@ class Pool:
                 self.events.append({"type":"expiry","sku":self.sku,"lot":x["id"],"date":when,"quantity":x["remaining"],"origin":x["origin"]})
                 x["remaining"]=ZERO
     def shelf(self,origin,ref,when,order_id=None):
+        if origin=="transfer_receipts":
+            require(ref in self.transfer_expiry,"Validade da transferência ausente: "+ref)
+            return self.transfer_expiry[ref]
         if origin in ("confirmed_receipts","conditional_receipts"):
             key=order_id if origin=="conditional_receipts" else ref
             require(key in self.policy["receipt_expiry"],"Validade de PC ausente: "+str(key))

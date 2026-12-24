@@ -33,3 +33,6 @@ COMMERCIAL_SERVICE.md: política por item, prioridade, prazo e shelf, fila firme
 
 ## Conversão de unidades
 UNIT_CONVERSION.md: duas fontes equivalentes por empresa Alfa/Beta (base e unidade alternativa) com compras/saldos/recebimentos em sacos, BOM em gramas, vendas em caixas. Conciliação após conversão, testes de equivalência e unidade desconhecida. 10 novos testes previstos; execução ainda pendente. Não implica conversões variáveis nem preço por embalagem automático.
+
+## Transferência interna
+TRANSFER_PORTFOLIO.md: variantes Alfa/Beta, lote liberado em armazém excluído, retenção, bloqueio de qualidade, chegada após lead, validade original, custo e replay dos motores. Oito testes previstos; multi-filial, disponibilidade por local elegível e demanda da origem ainda pendentes.
