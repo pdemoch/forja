@@ -80,6 +80,8 @@ def summary(data):
         for key,r in analysis.get("screens",{}).items():
             out["scenarios"][key]={"blocked_orders":sum(x["status"]=="blocked" for x in r["orders"]),
                                    "final_backlog":r["inventory"][-1]["commercial_backlog"]}
+            if "commercial_service" in r:
+                out["scenarios"][key]["commercial_service"]=r["commercial_service"]
             if "lot_events" in r:
                 out["scenarios"][key]["lot_events"]=r["lot_events"]
                 out["scenarios"][key]["lot_opening_exclusions"]=r["lot_opening_exclusions"]

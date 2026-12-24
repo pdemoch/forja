@@ -42,3 +42,5 @@ Entrega: planilha por tabela e fonte FORJA, justificativa por campo, chaves/card
 - [MANUFACTURING_YIELD.md](protheus_mvp/MANUFACTURING_YIELD.md): rendimento e quantidade bruta/boa no MRP/triagem, demos python -B yield_demo.py empresa_a e empresa_b. Oito testes novos previstos.
 
 Validação parcial: demos lot_demo e yield_demo executadas com sucesso em Alfa/Beta; gerador industrial corrigido após erro de quantidade de placeholders em SB1. Reexecutar industrial_integrated.py all e a suíte de 236 testes antes de avançar.
+
+Validação local no commit 8920603: 236 testes OK em 30,038 s; quatro bancos industriais executados. Nova entrega [COMMERCIAL_SERVICE.md](protheus_mvp/COMMERCIAL_SERVICE.md), demo python -B service_demo.py all, 246 testes previstos (10 novos, não executados).

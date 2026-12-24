@@ -16,6 +16,7 @@ from constraints import screen
 from planner import plan
 from reschedule import recover,backlog_metrics
 from supply_scenarios import reuse_pending,quantities
+from commercial_service import eligible as service_eligible,no_worse as service_no_worse
 
 ZERO=Decimal(0)
 PASSED="passes_fixed_date_screen"
@@ -52,6 +53,8 @@ def dominates(left,right):
     Less conditional purchasing/negotiation is preferred only when service
     and other objectives are not worse. No total order or hidden weights.
     """
+    if not service_eligible(left["screen"]) or not service_no_worse(right["screen"],left["screen"]):
+        return False
     a,b=left["metrics"],right["metrics"]
     strict=False
     failed_a,failed_b=set(a["fixed_blocked"]),set(b["fixed_blocked"])
@@ -78,7 +81,7 @@ def dominates(left,right):
     return strict
 
 def frontier(candidates):
-    return [a["id"] for a in candidates if not any(b is not a and dominates(b,a) for b in candidates)]
+    return [a["id"] for a in candidates if service_eligible(a["screen"]) and not any(b is not a and dominates(b,a) for b in candidates)]
 
 def optimize(snapshot,basis,routes,calendar,shift_windows=None,max_trials=100):
     require(type(max_trials) is int and 0<=max_trials<=10000,"Limite de tentativas por cenário inválido")
@@ -126,7 +129,7 @@ def show(result):
     print("Alternativas avaliadas:",len(result["candidates"]),"| replays:",result["total_trials"],"| limite atingido:",result["search_limited"])
     for r in result["candidates"]:
         m=r["metrics"]
-        print("\n",r["id"],"|","NÃO DOMINADA" if r["id"] in result["pareto_ids"] else "Dominada")
+        print("\n",r["id"],"|","NÃO DOMINADA" if r["id"] in result["pareto_ids"] else "Restrição comercial não atendida" if not service_eligible(r["screen"]) else "Dominada")
         print(" ",POLICIES[r["policy"]],"| compra nova hipotética:", "Sim" if r["new_purchase_hypothesis"] else "Não")
         print("  Demanda não atendida ao fim:",fmt_map({k:v["end_backlog"] for k,v in m["backlog"].items()},m["units"]))
         print("  Quantidade-dias sem atendimento:",fmt_map({k:v["backlog_quantity_days"] for k,v in m["backlog"].items()},{k:u+"-dia" for k,u in m["units"].items()}))

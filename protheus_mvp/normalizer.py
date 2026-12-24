@@ -350,6 +350,8 @@ def _normalize(profile, database):
                    "pending_purchases":[r for r in purchases if not r["confirmed"]],"purchase_requests":requests}
         from lot_inventory import normalize_lots
         normalize_lots(profile,reader,payload,sr,location,snapshot.isoformat())
+        from commercial_service import parse_policy
+        parse_policy(profile,payload)
         if strategy!="legacy" or planned_production:
             payload["planned_production"]=planned_production
         for key, rows in payload.items():

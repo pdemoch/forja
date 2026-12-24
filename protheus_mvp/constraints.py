@@ -21,6 +21,7 @@ from routing import allocate, preferred_targets, validate_route
 from route_sources import from_rows, routing_fields, routing_mode, operations
 import hourly
 from lot_inventory import pools
+from commercial_service import Queue
 from manufacturing_yield import details as yield_details
 
 ZERO = Decimal(0)
@@ -174,6 +175,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
         target_load[key] += route["setup_minutes"] + route["minutes_per_unit"]*job.get("process_quantity",job["quantity"])
     stock = {sku:r["physical"] for sku,r in data["stock"].items()}
     lot_pools=pools(data)
+    service=Queue(snapshot) if "commercial_service" in data else None
     backlog = {sku:ZERO for sku in stock}
     used = defaultdict(lambda:ZERO)
     inventory = []
@@ -190,25 +192,28 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                 stock[sku]=pool.stock()
             else:
                 stock[sku] += amount
-        for sku in stock:
-            if sku in lot_pools:
-                pool=lot_pools[sku]
-                served=pool.take(backlog[sku],d,"commercial_backlog",pool.policy["commercial_min_days"])
-                stock[sku]=pool.stock()
-            else:
-                served = min(stock[sku],backlog[sku])
-                stock[sku] -= served
-            backlog[sku] -= served
-        for r in commercial[d]:
-            sku = r["sku"]
-            if sku in lot_pools:
-                pool=lot_pools[sku]
-                served=pool.take(r["quantity"],d,"commercial/"+sku+"/"+r["due"],pool.policy["commercial_min_days"])
-                stock[sku]=pool.stock()
-            else:
-                served = min(stock[sku],r["quantity"])
-                stock[sku] -= served
-            backlog[sku] += r["quantity"]-served
+        if service is not None:
+            backlog=service.day(d,stock,lot_pools)
+        else:
+            for sku in stock:
+                if sku in lot_pools:
+                    pool=lot_pools[sku]
+                    served=pool.take(backlog[sku],d,"commercial_backlog",pool.policy["commercial_min_days"])
+                    stock[sku]=pool.stock()
+                else:
+                    served = min(stock[sku],backlog[sku])
+                    stock[sku] -= served
+                backlog[sku] -= served
+            for r in commercial[d]:
+                sku = r["sku"]
+                if sku in lot_pools:
+                    pool=lot_pools[sku]
+                    served=pool.take(r["quantity"],d,"commercial/"+sku+"/"+r["due"],pool.policy["commercial_min_days"])
+                    stock[sku]=pool.stock()
+                else:
+                    served = min(stock[sku],r["quantity"])
+                    stock[sku] -= served
+                backlog[sku] += r["quantity"]-served
         for job in sorted(by_start[d],key=lambda j:(j["priority"],j["finish"],j["id"])):
             route = routes.get(job["sku"])
             required = defaultdict(lambda:ZERO)
@@ -271,6 +276,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                       for key,job in sorted(jobs.items())],
             "purchase_scenario":purchase_scenario,"conditional_receipts":list(data.get("conditional_receipts",[])),"capacity":capacity,"inventory":inventory,
             **({"lot_events":{sku:pool.events for sku,pool in lot_pools.items()},"lot_opening_exclusions":data["lot_control"]["exclusions"],"lot_ending":{sku:[dict(x) for x in pool.lots if x["remaining"]] for sku,pool in lot_pools.items()}} if lot_pools else {}),
+            **({"commercial_service":service.report()} if service is not None else {}),
             **({"timing_mode":"hourly","shift_source":"explicit_dated_windows"} if hourly_mode else {}),
             "limitations":["Triagem de datas fixas: não reprograma OPs bloqueadas.",
                            "Horários explícitos; operação indivisível, sem atravessar pausa ou meia-noite; minutos arredondados para cima. Carga alvo ilustrativa no dia inicial; entrada de produto apenas na data alvo." if hourly_mode else "Roteiro simples: carga no início. Roteiro canônico múltiplo: uma operação por dia, alternativas autorizadas, sem sequência intradiária.",

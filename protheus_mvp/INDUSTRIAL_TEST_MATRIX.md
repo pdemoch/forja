@@ -27,3 +27,6 @@ industrial_integrated.py cria Gama/Delta/Epsilon/Zeta como bancos completos sint
 
 ## Nova fatia — rendimento homogêneo
 MANUFACTURING_YIELD.md: quantidade boa/bruta, perda esperada, múltiplo bruto, BOM e carga de capacidade/reprogramação integradas; preservar SD4 existente. Variantes Alfa/Beta e 8 testes novos previstos, sem evidência de execução. Rendimento por operação, refugo/retrabalho real, coprodutos, conversões, custo por lote e setup de sequência permanecem abertos.
+
+## Atendimento por pedido
+COMMERCIAL_SERVICE.md: política por item, prioridade, prazo e shelf, fila firme/previsão, trilha de atendimento e gate de compromisso na seleção. MRP agregado e política de reserva/cancelamento ainda pendentes. 10 testes previstos, não confirmados.

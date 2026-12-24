@@ -10,6 +10,7 @@ from collections import defaultdict
 from normalizer import normalize,require,qty,text
 from pipeline import run_pipeline,complete
 from procurement import STAGES,whole_days
+from commercial_service import eligible as service_eligible,no_worse as service_no_worse
 
 ZERO=Decimal(0)
 SCREENS=("new_purchases_only","negotiation_and_residual_new")
@@ -82,7 +83,7 @@ def candidate_metrics(screen,planning,choices,costs):
     # Unknown cost makes candidate incomparable; never use zero as cost.
     blocked=[{"sku":sku,"required":target[sku],"maximum":x["capacity"]} for sku,x in choices.items() if target[sku]>x["capacity"]]
     expiries={sku:sum((x["quantity"] for x in events if x["type"]=="expiry"),ZERO) for sku,events in screen.get("lot_events",{}).items()}
-    return {"eligible":not blocked and not missing,"missing_costs":sorted(set(missing)),"supplier_capacity_violations":blocked,
+    return {"eligible":not blocked and not missing and service_eligible(screen),"commercial_service":screen.get("commercial_service"),"missing_costs":sorted(set(missing)),"supplier_capacity_violations":blocked,
             "new_target_cost":None if missing else planned_cost,"new_included_cost":None if missing else included_cost,
             "new_target_qty":dict(target),"new_included_qty":dict(included),"expiry_by_sku":expiries,
             "fixed_blocked":sorted(x["id"] for x in screen["orders"] if x["origin"]!="proposed" and x["status"]=="blocked"),
@@ -94,6 +95,8 @@ def candidate_metrics(screen,planning,choices,costs):
 
 def dominates(a,b):
     if not a["eligible"] or not b["eligible"]:
+        return False
+    if not service_no_worse({"commercial_service":b.get("commercial_service")},{"commercial_service":a.get("commercial_service")}):
         return False
     if set(a["daily_backlog"])!=set(b["daily_backlog"]) or set(a["expiry_by_sku"])!=set(b["expiry_by_sku"]):
         return False
@@ -155,6 +158,9 @@ def show(r):
             print(key,"| custo novo alvo:",money(x["new_target_cost"]),"| custo incluído:",money(x["new_included_cost"]),
                   "| fim em atraso:",x["ending_backlog"],"| OPs bloqueadas:",x["all_blocked_count"],"| vencimentos:",x["expiry_by_sku"],
                   "| elegível:",x["eligible"],"| limites:",x["supplier_capacity_violations"],"| custos faltantes:",x["missing_costs"])
+        for key,x in c["screens"].items():
+            if x.get("commercial_service") and not x["commercial_service"]["eligible"]:
+                print("  COMPROMISSOS",key,x["commercial_service"]["mandatory_violations"],"pendentes além horizonte:",x["commercial_service"]["mandatory_pending_beyond_horizon"])
         if c["status"]=="blocked":
             print(c["stages"])
     print("FRONTEIRAS CONDICIONAIS:",r["frontier"])

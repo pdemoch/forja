@@ -17,6 +17,7 @@ from constraints import read_capacity, screen
 from routing import allocate
 import hourly
 from manufacturing_yield import process_quantity
+from commercial_service import no_worse as service_no_worse
 from supply_scenarios import reuse_pending
 
 ZERO=Decimal(0)
@@ -35,7 +36,7 @@ def backlog_metrics(result):
             for sku in rows[0]["commercial_backlog"]}
 
 def no_worse(before,after):
-    return all(new["commercial_backlog"][sku]<=old["commercial_backlog"][sku]
+    return service_no_worse(before,after) and all(new["commercial_backlog"][sku]<=old["commercial_backlog"][sku]
                for old,new in zip(before["inventory"],after["inventory"])
                for sku in old["commercial_backlog"])
 

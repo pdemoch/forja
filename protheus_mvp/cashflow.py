@@ -86,6 +86,19 @@ def fulfillments(snapshot,screen):
     Queue by original due date; within a due date firm orders precede
     forecast-only demand. No assertion about actual customer allocation.
     """
+    if "commercial_service" in snapshot["data"]:
+        require("commercial_service" in screen,"Atendimento por pedido ausente no cenário")
+        from commercial_service import requirements
+        expected={r["id"]:r for r in requirements(snapshot)}
+        events=screen["commercial_service"]["events"]
+        consumed=defaultdict(lambda:ZERO)
+        for r in events:
+            require(r["id"] in expected,"Atendimento de pedido desconhecido")
+            x=expected[r["id"]]
+            require(r["sku"]==x["sku"] and r["kind"]==x["kind"] and r["original_due"]==x["due"] and r["order_id"]==x["order_id"] and x["active_date"]<=r["date"]<=snapshot["horizon_end"] and r["quantity"]>ZERO,"Atendimento por pedido divergente")
+            consumed[r["id"]]+=r["quantity"]
+            require(consumed[r["id"]]<=x["quantity"],"Pedido atendido em excesso")
+        return list(events)
     first=snapshot["snapshot_date"]
     last=snapshot["horizon_end"]
     events=defaultdict(list)
@@ -160,7 +173,7 @@ def cash_scenario(snapshot,screen,params,policy):
         if r["included"]:
             event("new_purchase",r["id"],r["sku"],r["quantity"],r["conditional_arrival"],"out","purchase_unit_cost","purchase_days")
     for r in fulfillments(snapshot,screen):
-        event(r["kind"],r["original_due"],r["sku"],r["quantity"],r["date"],"in","sale_net_price","receipt_days")
+        event(r["kind"],r.get("id",r["original_due"]),r["sku"],r["quantity"],r["date"],"in","sale_net_price","receipt_days")
     for r in screen["orders"]:
         if r["status"]=="passes_fixed_date_screen" and first<=r["start"]<=last:
             # Conversion excludes purchased materials and non-cash allocations.
