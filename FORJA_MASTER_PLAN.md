@@ -41,3 +41,5 @@ Plataforma exclusiva Protheus de decisão operacional/financeira, acima do ERP, 
 Consultar README e arquivos em protheus_mvp (STRATEGIES, ROUTING, ORDER_REVIEW, CONNECTORS, DB_CONNECTORS, API_CONNECTOR, SYNCHRONIZATION, FINANCIAL, FINANCIAL_ADVANCED, CASHFLOW, SURPLUS, BENEFITS, PROCUREMENT, LOT_TRADEOFF, INDUSTRIAL_TEST_MATRIX). Cada commit deve atualizar este registro ou status relevante com testes efetivamente executados e pendências. Não substituir evidência por número previsto.
 
 24/12/2026: consolidação normativa após 208 testes aprovados. Especificação FORJA_SPECS.md passa a guiar Codex e demais implementadores. Próxima implementação: lotes/FEFO no planejamento e capacidade.
+
+24/12/2026: nova fatia de lotes integrada e opt-in (LOT_INVENTORY.md). SB8 reconciliado com SB2, quarentena/validade inicial, FEFO no MRP/triagem, vencimento futuro valorado por referência, 2 variantes de banco adversas. 12 testes previstos, ainda não executados. Próximo: regras por cliente/item, ampliação de bases, retirada por lote, fornecedores e trade-off global. Não alterar classificação para V até evidência.

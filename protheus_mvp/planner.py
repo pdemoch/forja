@@ -11,6 +11,7 @@ from decimal import Decimal, ROUND_CEILING
 
 from normalizer import ROOT, ConfigurationError, load_profile, normalize, require
 from procurement import lot_quantity, dates_for_purchase
+from lot_inventory import Pool
 
 ZERO = Decimal(0)
 ONE_DAY = timedelta(days=1)
@@ -79,6 +80,7 @@ def plan(snapshot, basis):
     alerts = []
     proposals = []
     ledger = {}
+    tracked=data.get("lot_control",{}).get("policy",{})
     def add_gross(row, origin, ref):
         if row["quantity"] <= ZERO:
             return
@@ -99,7 +101,10 @@ def plan(snapshot, basis):
             if d < first:
                 alerts.append({"type":"overdue_supply_excluded","sku":r["sku"],"date":r["due"],"ref":r["id"]})
             elif d <= last:
-                committed_in[r["sku"],d].append({"quantity":r["quantity"],"origin":key,"ref":r["id"]})
+                ev={"quantity":r["quantity"],"origin":key,"ref":r["id"]}
+                if r["sku"] in tracked and key=="conditional_receipts":
+                    ev["order_id"]=r["order_id"]
+                committed_in[r["sku"],d].append(ev)
     # Planned OPs are intended supply, not confirmed receipts. Virtual
     # explosion is one level per order; the normal netting loop decides
     # whether intermediate stock/OPs cover requirements before exploding more.
@@ -121,10 +126,23 @@ def plan(snapshot, basis):
         item = products[sku]
         balance = data["stock"][sku]["physical"]
         safety = item["safety_stock"] if item["planning_enabled"] else ZERO
+        pool=Pool(data,sku) if sku in tracked else None
         for d in days:
             events = gross[sku,d]
-            balance += sum_events(committed_in[sku,d]) - sum_events(events)
-            if not item["planning_enabled"] or balance >= safety:
+            if pool is None:
+                balance += sum_events(committed_in[sku,d]) - sum_events(events)
+                need=max(ZERO,safety-balance)
+            else:
+                balance=pool.step(d.isoformat(),committed_in[sku,d],events)
+                target=max(first,previous_workday(d,basis))
+                expiry=target+timedelta(days=pool.policy["new_shelf_days"])
+                eligible=sum((e["remaining"] for e in pool.pending if expiry>=d+timedelta(days=e["min_days"])),ZERO)
+                if eligible<pool.backlog():
+                    alerts.append({"type":"lot_shelf_life_unmet","sku":sku,"date":d.isoformat(),"ref":"validade futura insuficiente"})
+                # An incompatible lot cannot offset backlog. Do not buy
+                # repeatedly to cover requirements impossible under this shelf policy.
+                need=eligible+max(ZERO,safety-pool.stock()) if expiry>=d else ZERO
+            if not item["planning_enabled"] or need<=ZERO:
                 continue
             if strategy=="MTS" and item["kind"]=="finished":
                 # PCP owns the finished-goods master schedule. Show gaps,
@@ -132,7 +150,6 @@ def plan(snapshot, basis):
                 if not any(a["type"]=="mts_master_schedule_gap" and a["sku"]==sku for a in alerts):
                     alerts.append({"type":"mts_master_schedule_gap","sku":sku,"date":d.isoformat(),"ref":"revisar plano mestre"})
                 continue
-            need = safety-balance
             lot = item["lot_multiple"]
             amount = lot_quantity(need,item)
             receipt = previous_workday(d,basis)
@@ -161,10 +178,19 @@ def plan(snapshot, basis):
             if release < first:
                 alerts.append({"type":"release_past_due","sku":sku,"date":release.isoformat(),"ref":proposal["id"]})
             proposals.append(proposal)
-            proposed_in[sku,effective_receipt].append({"quantity":amount,"origin":"proposal","ref":proposal["id"]})
-            # Earlier nonworking-day receipts affect the historical ledger when
-            # reconstructed below. They are netted exactly once here.
-            balance += amount
+            event={"quantity":amount,"origin":"proposal","ref":proposal["id"]}
+            if pool is None:
+                proposed_in[sku,effective_receipt].append(event)
+                balance += amount
+            else:
+                # Do not retroactively serve a previous date. Expiry is still
+                # anchored to the target receipt, not extended to the need date.
+                event["expiry_base"]=effective_receipt.isoformat()
+                proposed_in[sku,d].append(event)
+                proposal["lot_pending_sources"]=[dict(x) for x in pool.pending]
+                pool.receive("proposal",proposal["id"],amount,d.isoformat(),expiry_base=event["expiry_base"])
+                pool.serve(d.isoformat())
+                balance=pool.net()
             if mode=="manufacture":
                 # For past-due starts the horizon snapshot is the earliest
                 # available BOM reference; this is provisional, not a valid OP.
@@ -179,6 +205,7 @@ def plan(snapshot, basis):
         # demand from proposed production; it is not the existing-orders-only case.
         base = exposure = ideal = data["stock"][sku]["physical"]
         daily = []
+        lot_ledgers={k:Pool(data,sku) for k in ("baseline","exposure","ideal")} if pool is not None else {}
         for d in days:
             events = gross[sku,d]
             existing = sum_events([e for e in events if e["origin"] not in ("proposed_parent","planned_parent")])
@@ -188,14 +215,26 @@ def plan(snapshot, basis):
             virtual = sum_events([e for e in events if e["origin"]=="planned_parent"])
             firm = sum_events(committed_in[sku,d])-conditional-scheduled
             suggestions = sum_events(proposed_in[sku,d])
-            base += firm+conditional-existing
-            exposure += firm+conditional+scheduled-all_demand
-            ideal += firm+conditional+scheduled+suggestions-all_demand
+            if not lot_ledgers:
+                base += firm+conditional-existing
+                exposure += firm+conditional+scheduled-all_demand
+                ideal += firm+conditional+scheduled+suggestions-all_demand
+            else:
+                receipts=committed_in[sku,d]
+                base=lot_ledgers["baseline"].step(d.isoformat(),[e for e in receipts if e["origin"]!="planned_production"],[e for e in events if e["origin"] not in ("proposed_parent","planned_parent")])
+                exposure=lot_ledgers["exposure"].step(d.isoformat(),receipts,events)
+                ideal=lot_ledgers["ideal"].step(d.isoformat(),receipts+proposed_in[sku,d],events)
             daily.append({"date":d.isoformat(),"existing_demand":existing,"dependent_new_demand":all_demand-existing,
                           "confirmed_receipts":firm,"conditional_receipts":conditional,"planned_receipts":scheduled,"virtual_planned_demand":virtual,"proposed_receipts":suggestions,
                           "baseline":base,"exposure":exposure,"ideal":ideal,
                           "demand_sources":list(events),"receipt_sources":list(committed_in[sku,d]),
                           "proposal_sources":list(proposed_in[sku,d])})
+            if lot_ledgers:
+                daily[-1]["lots"]={k:v.detail() for k,v in lot_ledgers.items()}
+        for v in lot_ledgers.values():
+            v.assert_conservation()
+        if pool is not None:
+            pool.assert_conservation()
         def first_date(column, predicate):
             return next((r["date"] for r in daily if predicate(r[column])),None)
         ledger[sku] = {"unit":item["unit"],"safety_stock":safety,"days":daily,
@@ -205,6 +244,8 @@ def plan(snapshot, basis):
                        "exposure_first_below_safety":first_date("exposure",lambda v:v<safety),
                        "ideal_first_shortage":first_date("ideal",lambda v:v<ZERO),
                        "max_exposure_deficit":max(ZERO,-min(r["exposure"] for r in daily))}
+        if lot_ledgers:
+            ledger[sku]["lot_events"]={k:v.events for k,v in lot_ledgers.items()}
     return {"company_id":snapshot["company_id"],"snapshot_date":first.isoformat(),"horizon_end":last.isoformat(),
             "profile_hash":snapshot["profile_hash"],"day_basis":basis,"status":"requirements_only",
             "planning_strategy":strategy,"planned_production":list(data.get("planned_production",[])),
@@ -214,7 +255,7 @@ def plan(snapshot, basis):
             "limitations":["Capacidade infinita; sem sequenciamento ou confirmação de materiais.",
                            "Recebimentos hipotéticos podem exigir datas de início já vencidas.",
                            "Dias úteis significam segunda a sexta, sem feriados ou calendário real.",
-                           "Sem validade de lotes, conversões de unidade ou perdas; fornecedor selecionado e prazo segmentado apenas com política explícita, sem confirmação real."]}
+                           "FEFO e validade apenas para SKUs configurados, validade de novos lotes hipotética; sem conversões de unidade ou rendimento. Fornecedor e prazo segmentado dependem de política explícita."]}
 
 def show_report(result):
     print("FORJA | MPS/MRP — necessidades teóricas, não plano viável")

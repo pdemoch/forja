@@ -113,6 +113,9 @@ def evaluate_financial(data,raw):
     for name,screen in a["screens"].items():
         alloc=a["allocations"] if name in ("negotiation_only","negotiation_and_residual_new") else []
         cases[name]=scenario_metrics(screen,alloc,params)
+        if "lot_events" in screen:
+            expired={sku:sum((e["quantity"] for e in events if e["type"]=="expiry"),ZERO) for sku,events in screen["lot_events"].items()}
+            cases[name]["lot_expiry_reference"]=value_amounts(expired,params,("stock_unit_cost",))
     base=cases["confirmed_only"]
     ref=cases["new_purchases_only"]
     adjusted=cases["negotiation_and_residual_new"]
@@ -222,6 +225,11 @@ def show(r):
                       "| líquido hipotético:",money(opt["net_cash_estimate"]),"| líquido menos valor de referência:",money(opt["net_vs_book"]))
         for line in extra["replay_reasons"]+extra["limitations"]:
             print("-",line)
+    if any("lot_expiry_reference" in x for x in r["scenarios"].values()):
+        print("\nVENCIMENTOS PROJETADOS — valor de referência por SKU, não baixa contábil")
+        for name,x in r["scenarios"].items():
+            if "lot_expiry_reference" in x:
+                print(name,money(x["lot_expiry_reference"]["value"]))
     for line in r["limitations"]:
         print("-",line)
 

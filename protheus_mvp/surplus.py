@@ -40,6 +40,8 @@ def options(raw,snapshot):
 
 def removal_cap(snapshot,analysis,sku,maximum):
     stock=snapshot["data"]["stock"][sku]
+    if sku in snapshot["data"].get("lot_control",{}).get("policy",{}):
+        return ZERO,{"lot_specific_removal_required":ZERO}
     physical=stock["physical"]
     product=snapshot["data"]["products"][sku]
     safety=product["safety_stock"]
@@ -156,7 +158,7 @@ def evaluate(data,params,raw_policy,raw_options=None):
             "limitations":["Retirada conjunta simulada na data-base; nenhum movimento ou autorização de destinação.",
                            "Protege saldo empenhado, segurança e todos os quatro cenários diários; mantém necessidades e hipóteses de compras.",
                            "Limites conservadores podem rejeitar alternativas viáveis; sem busca do máximo global.",
-                           "Sem rastreio por lote, validade, qualidade, propriedade ou demanda após o horizonte. Excluídos não são retirados.",
+                           "Retirada agregada desativada para SKUs controlados por lote; exige escolha e replay por lote. Excluídos não são retirados; demanda posterior não modelada.",
                            "Reaproveitamento, substituição e transferência exigem validação técnica e dados de destino; não simulados.",
                            "Cotações independentes, não somar alternativas do mesmo saldo. Valor líquido estimado não é ganho contábil nem entrada realizada.",
                            "Destinação depende de aprovação, contrato, tributos e logística; não incorporada ao fluxo de caixa dos cenários."] }

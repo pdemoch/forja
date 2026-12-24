@@ -20,6 +20,7 @@ from planner import plan
 from routing import allocate, preferred_targets, validate_route
 from route_sources import from_rows, routing_fields, routing_mode, operations
 import hourly
+from lot_inventory import pools
 
 ZERO = Decimal(0)
 ONE = timedelta(days=1)
@@ -83,7 +84,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             commercial[max(first_s,r["due"])].append(r)
     for r in data["confirmed_receipts"]+data.get("conditional_receipts",[]):
         if first_s<=r["due"]<=last_s:
-            supply[r["due"]].append((r["sku"],r["quantity"],r["id"]))
+            supply[r["due"]].append((r["sku"],r["quantity"],r["id"],"conditional_receipts" if "order_id" in r else "confirmed_receipts",r.get("order_id")))
     for p in planning["proposals"]:
         if p["kind"]!="purchase":
             continue
@@ -92,7 +93,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                   "conditional_arrival":actual,"included":include_proposed_purchases and first_s<=actual<=last_s}
         purchase_scenario.append(record)
         if record["included"]:
-            supply[actual].append((p["sku"],p["quantity"],p["id"]))
+            supply[actual].append((p["sku"],p["quantity"],p["id"],"new_purchase",None))
     def register(job):
         key = job["id"]
         require(key not in jobs,"OP duplicada no cenário: "+key)
@@ -170,22 +171,41 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             continue
         target_load[key] += route["setup_minutes"] + route["minutes_per_unit"]*job["quantity"]
     stock = {sku:r["physical"] for sku,r in data["stock"].items()}
+    lot_pools=pools(data)
     backlog = {sku:ZERO for sku in stock}
     used = defaultdict(lambda:ZERO)
     inventory = []
     for d in days:
         # Daily assumption: scheduled receipts are available before demands
         # and starts on the same day; no intraday sequencing is asserted.
-        for sku,amount,_ in supply[d]:
-            stock[sku] += amount
+        for sku,pool in lot_pools.items():
+            pool.expire(d)
+            stock[sku]=pool.stock()
+        for sku,amount,ref,origin,order_id in supply[d]:
+            if sku in lot_pools:
+                pool=lot_pools[sku]
+                pool.receive(origin,ref,amount,d,order_id)
+                stock[sku]=pool.stock()
+            else:
+                stock[sku] += amount
         for sku in stock:
-            served = min(stock[sku],backlog[sku])
-            stock[sku] -= served
+            if sku in lot_pools:
+                pool=lot_pools[sku]
+                served=pool.take(backlog[sku],d,"commercial_backlog",pool.policy["commercial_min_days"])
+                stock[sku]=pool.stock()
+            else:
+                served = min(stock[sku],backlog[sku])
+                stock[sku] -= served
             backlog[sku] -= served
         for r in commercial[d]:
             sku = r["sku"]
-            served = min(stock[sku],r["quantity"])
-            stock[sku] -= served
+            if sku in lot_pools:
+                pool=lot_pools[sku]
+                served=pool.take(r["quantity"],d,"commercial/"+sku+"/"+r["due"],pool.policy["commercial_min_days"])
+                stock[sku]=pool.stock()
+            else:
+                served = min(stock[sku],r["quantity"])
+                stock[sku] -= served
             backlog[sku] += r["quantity"]-served
         for job in sorted(by_start[d],key=lambda j:(j["priority"],j["finish"],j["id"])):
             route = routes.get(job["sku"])
@@ -218,7 +238,11 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                 results[job["id"]] = {"status":"blocked","reasons":reasons}
                 continue
             for sku,amount in required.items():
-                stock[sku] -= amount
+                if sku in lot_pools:
+                    require(lot_pools[sku].take(amount,d,job["id"])==amount,"Consumo de OP não reconciliado")
+                    stock[sku]=lot_pools[sku].stock()
+                else:
+                    stock[sku] -= amount
             if hourly_mode:
                 hourly.reserve(assignments,booked,used)
             elif "operations" in route:
@@ -227,13 +251,15 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             else:
                 used[key] += load
             if job["finish"]<=last_s:
-                supply[job["finish"]].append((job["sku"],job["quantity"],job["id"]))
+                supply[job["finish"]].append((job["sku"],job["quantity"],job["id"],"production",None))
             if hourly_mode or "operations" in route:
                 results[job["id"]]={"status":"passes_fixed_date_screen","reasons":[],"resource":assignments[0]["resource"],"load_minutes":sum((op["minutes"] for op in assignments),ZERO),"operations":assignments}
             else:
                 results[job["id"]] = {"status":"passes_fixed_date_screen","reasons":[],
                                       "resource":route["resource"],"load_minutes":load}
         inventory.append({"date":d,"stock":dict(stock),"commercial_backlog":dict(backlog)})
+    for pool in lot_pools.values():
+        pool.assert_conservation()
     capacity = [{"resource":res,"date":d,"available_minutes":available,
                  "target_minutes":target_load[res,d],"allocated_minutes":used[res,d],
                  "overload_minutes":max(ZERO,target_load[res,d]-available)}
@@ -242,13 +268,14 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             "orders":[{**{k:v for k,v in job.items() if k not in ("materials","priority","unsupported_commitment_dates")},**results[key]}
                       for key,job in sorted(jobs.items())],
             "purchase_scenario":purchase_scenario,"conditional_receipts":list(data.get("conditional_receipts",[])),"capacity":capacity,"inventory":inventory,
+            **({"lot_events":{sku:pool.events for sku,pool in lot_pools.items()},"lot_opening_exclusions":data["lot_control"]["exclusions"],"lot_ending":{sku:[dict(x) for x in pool.lots if x["remaining"]] for sku,pool in lot_pools.items()}} if lot_pools else {}),
             **({"timing_mode":"hourly","shift_source":"explicit_dated_windows"} if hourly_mode else {}),
             "limitations":["Triagem de datas fixas: não reprograma OPs bloqueadas.",
                            "Horários explícitos; operação indivisível, sem atravessar pausa ou meia-noite; minutos arredondados para cima. Carga alvo ilustrativa no dia inicial; entrada de produto apenas na data alvo." if hourly_mode else "Roteiro simples: carga no início. Roteiro canônico múltiplo: uma operação por dia, alternativas autorizadas, sem sequência intradiária.",
                            "Recebimentos no início do dia, atendimento comercial antes da fabricação; OP existente tem prioridade.",
                            "OP existente só recebe saldo se passar na triagem e os empenhos restantes estiverem no dia de início.",
                            "Compras propostas no cenário condicional não são pedidos ou entregas confirmadas.",
-                           "Sem validade, qualidade, conversões, transferências, segurança como reserva ou capacidade externa."]}
+                           "FEFO, validade e qualidade inicial apenas para SKUs configurados; entradas futuras condicionadas à validade informada/hipotética e liberação. Sem conversões, transferências, segurança como reserva ou capacidade externa."]}
 
 def show(result):
     print("\nFORJA | TRIAGEM DE RESTRIÇÕES —",result["scenario"])

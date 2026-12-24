@@ -18,3 +18,6 @@ Alfa e Beta: bancos integrados MTS/MTO. Preservar regressão. Gama, Delta, Epsil
 | Escala | alto volume, picos, concorrência, recuperação, regressões aleatórias reproduzíveis | pendente |
 
 Critérios: conservação física por SKU/unidade/lote; não consumir bloqueado ou vencido; não duplicar pedido/recebimento/benefício; não inventar custo, prazo ou capacidade; não violar serviço obrigatório em troca de valor; reprodutibilidade e isolamento; comparação financeira com escopo equivalente. Testar extremos. Revisão PCP, Compras, Qualidade, Logística, Controladoria e TI. Cobertura universal não pode ser prometida.
+
+## Nova fatia — controle de lote integrado
+LOT_INVENTORY.md: duas variantes integradas Alfa/Beta (quarentena, validade curta, shelf residual por SKU, SB2/SB8 reconciliados, FEFO no MRP/triagem, validade de PC e referência monetária de vencimento). Testes previstos, ainda não confirmados. Gama/Delta/Epsilon/Zeta continuam estudos isolados; genealogia, política por cliente, retirada por lote e otimização global pendentes.
