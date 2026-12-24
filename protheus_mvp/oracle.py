@@ -15,6 +15,8 @@ def answer(data,scenario,sku,question):
     named=[k for k in products if clean(k) in q]
     if named:
         sku=named[0]
+    if any(k in q for k in ("calendario","cadastro complementar","preencher","feriado","manutencao")):
+        return "Como preencher o que falta?",["{} registros locais ativos no horizonte.".format(len(data.get("complements",[])))],"cadastros"
     if any(k in q for k in ("standard","padrao","extern","obrigator","campo","origem","protheus","sx3","configur")):
         return "De onde vêm os dados?",[],"fontes"
     if any(k in q for k in ("mts","explos","prevista","empenh","plano mestre")):

@@ -89,3 +89,6 @@ def catalog(profile):
         for label,f in (("Filial",cfg["branch_field"]),("Exclusão lógica",cfg["deleted_field"])):
             rows.append((feature,title,label,alias,cfg["source"]+"."+f,"Filtro técnico a validar","TI","Dicionário e compartilhamento."))
     return rows
+
+CHAPTERS["cadastros"]=("Como preencher o que falta na FORJA?","O Protheus tem calendário nativo (MATA780) e exceções. Se a empresa não mantiver a informação no ERP, abra Cadastros FORJA. Informe minutos líquidos por máquina/dia ou previsão total por produto/dia e motivo. Salvar substitui somente a chave no cenário local; Voltar à origem remove a substituição. Os dados ficam em banco próprio e o cenário é recalculado. No MVP a fonte base é fictícia. Calendário local altera a capacidade na verificação, não os dias do prazo do MRP. Previsão da Alfa altera a demanda comercial, sem criar OPs acabadas; na Beta não gera OP isoladamente.",("calendario",))
+REFERENCES["calendario"]=("TOTVS — Calendários e carga máquina","https://centraldeatendimento.totvs.com/hc/pt-br/articles/360024704233-Manufatura-Linha-Protheus-SIGAPCP-O-que-%C3%A9-necess%C3%A1rio-para-a-execu%C3%A7%C3%A3o-da-rotina-de-Carga-M%C3%A1quina")

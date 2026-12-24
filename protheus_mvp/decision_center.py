@@ -2,6 +2,8 @@
 import argparse
 import html
 import tempfile
+import secrets
+from threading import RLock
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
@@ -10,7 +12,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from strategy_demo import build_strategy
-from normalizer import normalize
+from normalizer import normalize, ROOT, ConfigurationError
+from complements import Store, changes_from_form, merge, apply
 from constraints import read_capacity, screen
 from supply_scenarios import evaluate
 from history import reconcile
@@ -19,7 +22,7 @@ from manual import CHAPTERS, REFERENCES, TABLES, catalog
 from oracle import answer
 
 COMPANIES={"empresa_a":"Indústria Alfa · MTS","empresa_b":"Indústria Beta · MTO"}
-VIEWS={"overview":"Visão geral","purchases":"Compras","production":"Produção","stock":"Estoque","history":"Histórico","settings":"Origem dos dados","manual":"Manual","oracle":"Oráculo"}
+VIEWS={"overview":"Visão geral","purchases":"Compras","production":"Produção","stock":"Estoque","history":"Histórico","settings":"Origem dos dados","complements":"Cadastros FORJA","manual":"Manual","oracle":"Oráculo"}
 SCENARIOS={"confirmed_only":"Somente compras confirmadas","new_purchases_only":"Novas compras (hipótese)","negotiation_only":"Negociação (hipótese)","negotiation_and_residual_new":"Negociação + compras (hipótese)"}
 STATUS={"passes_fixed_date_screen":"Passou na triagem","blocked":"Bloqueada","outside_horizon":"Fora do horizonte",
         "production_open":"Liberada / aberta","production_planned":"Planejada sem explosão","purchase_confirmed":"Compra confirmada",
@@ -33,16 +36,19 @@ ISSUES={"material_shortage":"Falta de material","capacity_shortage":"Falta de ca
         "movement_sku_or_location_mismatch":"Produto ou armazém divergente","receipt_before_issue":"Entrada anterior à emissão",
         "unknown_supplier":"Fornecedor desconhecido","unlinked_movement":"Movimento sem vínculo"}
 
-def load_company(company):
+def load_company(company,entries=()):
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/"decision.sqlite"
         profile=build_strategy(company,path)
         snapshot=normalize(profile,path)
         routes,calendar=read_capacity(profile,path,snapshot)
+        resources=sorted({r["resource"] for r in routes.values()})
+        base_calendar=dict(calendar)
+        snapshot,calendar,base_forecast,forecast,active=apply(snapshot,calendar,entries,resources)
         analysis=evaluate(snapshot,profile["planning_schedule"]["day_basis"],routes,calendar)
         historical=reconcile(profile,path,snapshot)
         orders=review(snapshot,analysis["original_plan"],lifecycle(profile,path),analysis["screens"]["confirmed_only"])
-    return {"profile":profile,"snapshot":snapshot,"analysis":analysis,"history":historical,"orders":orders}
+    return {"profile":profile,"snapshot":snapshot,"analysis":analysis,"history":historical,"orders":orders,"resources":resources,"base_calendar":base_calendar,"calendar":calendar,"base_forecast":base_forecast,"forecast":forecast,"complements":active}
 
 def esc(x):
     return html.escape(str(x),quote=True)
@@ -142,13 +148,15 @@ def stock_chart(rows):
     svg.append(f'<text x="68" y="235" fill="#c7c7bf" font-size="12">{esc(dt(rows[0]["date"]))}</text><text x="778" y="235" text-anchor="end" fill="#c7c7bf" font-size="12">{esc(dt(rows[-1]["date"]))}</text></svg>')
     return "".join(svg)+'<div class="legend">'+"".join(f'<span style="color:{c}">● {esc(label)}</span>' for _,c,label in series)+"</div>"
 
-def render(data,company,view,scenario,sku,question=""):
+def render(data,company,view,scenario,sku,question="",token="",audit=(),message=""):
     s,a,h=data["snapshot"],data["analysis"],data["history"]
     selected=a["screens"][scenario]
     original=a["original_plan"]
     plan=a["scenario_plan"] if scenario in ("negotiation_only","negotiation_and_residual_new") else original
     products=s["data"]["products"]
-    if view=="manual":
+    if view=="complements":
+        body=complement_page(data,company,scenario,sku,token,audit,message)
+    elif view=="manual":
         body=section("Comece aqui","".join(chapter_html(k) for k in CHAPTERS),"Manual da demonstração, com referências oficiais e limites da integração.")
     elif view=="oracle":
         title,facts,key=answer(data,scenario,sku,question)
@@ -207,12 +215,14 @@ def render(data,company,view,scenario,sku,question=""):
         body+=section("Campos necessários para esta demonstração",table(["Função","Cadastro","O que significa","Campo lógico","Origem física atual","Natureza / validação","Responsável","Onde conferir"],catalog(p)),"Obrigatórios para as funções atuais do MVP, não uma lista universal do Protheus. Fonte física: SQLite sintético. Validar no ERP real.")
         body+=chapter_html("fontes")+chapter_html("mts")+chapter_html("parametros")
         body+=section("Mapeamentos de tabelas",table(["Tabela lógica","Fonte física","Campo filial","Filial","Campos mapeados"],[(k,v["source"],v["branch_field"],", ".join(v["branch_values"]),len(v["fields"])) for k,v in sorted(p["tables"].items())]))
+    if data["complements"] and view not in ("complements","manual"):
+        body+=section("Dados preenchidos na FORJA",table(["Cadastro","Produto ou máquina","Data","Valor","Motivo"],[("Calendário (minutos)" if r["kind"]=="calendar" else "Previsão de venda",r["item"],dt(r["day"]),r["value"],r["reason"]) for r in data["complements"]]),"Valores locais substituem apenas a chave cadastrada; a fonte original está preservada.")
     source_keys={"overview":("SC2","SC7","SB2","SG1","SD4"),"purchases":("SC7","SC1","SB2","SG1","SC2","SD4","SB1","SBZ"),"production":("SC2","SD4","SG1","SG2","MVP_CALENDAR","SB2"),"stock":("SB2","SG1","SC2","SD4","SC7","SC5","SC6","SC4"),"history":("SC7","SD1","SC2","SD3","SA2","SA5")}
     if view in source_keys:
         body+=source_panel(data["profile"],source_keys[view],company,scenario,sku)
     nav="".join('<a class="'+("active" if k==view else "")+'" href="'+esc(query(company,k,scenario,sku))+'">'+esc(v)+"</a>" for k,v in VIEWS.items())
     return ('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>FORJA | Central de decisões</title><style>'+CSS+'</style></head><body><aside><div class="brand"><span class="mark">F</span><div>FORJA<small>INTELIGÊNCIA INDUSTRIAL</small></div></div><nav>'+nav+'</nav><p class="sidefoot">MVP · SOMENTE LEITURA<br>Dados sintéticos Protheus</p></aside>'
+            '<title>FORJA | Central de decisões</title><style>'+CSS+'</style></head><body><aside><div class="brand"><span class="mark">F</span><div>FORJA<small>INTELIGÊNCIA INDUSTRIAL</small></div></div><nav>'+nav+'</nav><p class="sidefoot">MVP · ERP SOMENTE LEITURA<br>Dados sintéticos Protheus</p></aside>'
             '<main><header><div><p class="eyebrow">CENTRAL DE DECISÕES</p><h1>'+esc(VIEWS[view])+'</h1><p class="muted">'+esc(COMPANIES[company])+' · '+esc(dt(s["snapshot_date"]))+' a '+esc(dt(s["horizon_end"]))+'</p></div><span class="tag">AMBIENTE DE SIMULAÇÃO</span></header>'
             '<form method="get" action="/"><input type="hidden" name="view" value="'+esc(view)+'"><label>Empresa<select name="company">'+options(COMPANIES,company)+'</select></label><label>Cenário<select name="scenario">'+options(SCENARIOS,scenario)+'</select></label>'
             +('<label>Produto<select name="sku">'+options({k:k for k in products},sku)+'</select></label>' if view=="stock" else '<input type="hidden" name="sku" value="'+esc(sku)+'">')+
@@ -223,8 +233,76 @@ CSS="""*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#
 
 CSS += """h3{font-size:15px;margin:16px 0 8px}a{color:#e9c78d}.chapter{padding:12px 0;border-bottom:1px solid #363b30}.chapter p{max-width:85ch;line-height:1.7}.examples{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid #5a604f;padding:8px 12px;border-radius:6px;text-decoration:none}input[name=question]{background:#24291f;color:#f0efe8;border:1px solid #474c40;border-radius:6px;padding:10px;min-width:260px;font:inherit}.bars{max-width:950px;margin-bottom:18px}.barlabel{display:flex;justify-content:space-between;gap:12px;margin-top:10px}.track{height:16px;background:#33392e;border-radius:3px;overflow:hidden}.fill{height:100%;min-width:0}.fill.good{background:#83a995}.fill.risk{background:#dc8c7b}.fill.neutral{background:#cba46a}"""
 
-def handler(datasets):
+def complement_page(data,company,scenario,sku,token,audit,message):
+    snap=data["snapshot"]
+    first,last=snap["snapshot_date"],snap["horizon_end"]
+    hidden="".join('<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">' for k,v in {"company":company,"scenario":scenario,"sku":sku,"token":token}.items())
+    def form(kind,items):
+        return ('<form method="post" action="/cadastros">'+hidden+'<input type="hidden" name="kind" value="'+kind+'">'
+                '<label>'+("Máquina" if kind=="calendar" else "Produto acabado")+'<select name="item">'+options(items,next(iter(items),""))+'</select></label>'
+                '<label>'+("Primeiro dia" if kind=="calendar" else "Dia da previsão")+'<input type="date" name="start" min="'+first+'" max="'+last+'" value="'+first+'" required></label>'
+                +('<label>Último dia (inclusive)<input type="date" name="end" min="'+first+'" max="'+last+'"></label>' if kind=="calendar" else '')+
+                '<label>'+("Minutos disponíveis por dia" if kind=="calendar" else "Quantidade total prevista no dia")+'<input name="value" type="number" min="0" step="'+("1" if kind=="calendar" else "any")+'" max="'+("1440" if kind=="calendar" else "1000000000")+'"></label>'
+                '<label>Motivo / responsável informado<input name="reason" maxlength="300" required placeholder="Ex.: manutenção — PCP"></label>'
+                '<button name="operation" value="save">Salvar valor da FORJA</button><button class="secondary" name="operation" value="restore">Voltar à origem</button></form>')
+    if not token:
+        return section("Cadastros complementares","<p>Abra o servidor local com armazenamento habilitado para editar.</p>")
+    body=('<p class="notice">'+esc(message)+'</p>' if message else "")
+    body+=section("1. Quando a máquina pode trabalhar?",form("calendar",{r:r for r in data["resources"]}),"Informe minutos líquidos por dia. Zero significa parada total. Intervalos aplicam o mesmo valor a TODOS os dias, inclusive fins de semana. Salvar escolhe a FORJA como fonte daquele recurso e dia.")
+    local={(r["kind"],r["item"],r["day"]):r for r in data["complements"]}
+    body+=section("Calendário — confira o que será usado",table(["Máquina","Dia","Minutos da base","Minutos utilizados","Origem utilizada"],[(r,dt(d),data["base_calendar"].get((r,d)),v,"FORJA" if ("calendar",r,d) in local else "Base fictícia") for (r,d),v in sorted(data["calendar"].items()) if first<=d<=last]))
+    finished={k:k+" — "+v["name"]+" ("+v["unit"]+")" for k,v in snap["data"]["products"].items() if v["kind"]=="finished" and v["planning_enabled"]}
+    body+=section("2. Quanto esperamos vender?",form("forecast",finished),"Informe a previsão TOTAL de um produto no dia, na unidade cadastrada. Substitui a previsão da base, não soma. Na Alfa afeta projeção comercial; na Beta previsão isolada não gera produção.")
+    body+=section("Previsão — confira o que será usado",table(["Produto","Dia","Quantidade da base","Quantidade utilizada","Origem utilizada"],[(k,dt(d),data["base_forecast"].get((k,d)),v,"FORJA" if ("forecast",k,d) in local else "Base fictícia") for (k,d),v in sorted(data["forecast"].items())]))
+    body+=section("3. Histórico de alterações locais",table(["Cadastro","Chave","Dia","Antes (local)","Depois (local)","Motivo","Registro UTC"],[("Calendário" if k=="calendar" else "Previsão",item,dt(d),old,new,reason,stamp) for k,item,d,old,new,reason,stamp in audit]),"Voltar à origem remove somente o valor local. Sem autenticação: responsável é texto informado, não identidade verificada.")
+    return body
+
+CSS += """input[type=date],input[type=number],input[name=reason]{background:#24291f;color:#f0efe8;border:1px solid #474c40;border-radius:6px;padding:10px;font:inherit}button.secondary{background:#34392f;color:#e8e7df}"""
+
+def handler(datasets,store=None):
+    token=secrets.token_urlsafe(32) if store else ""
+    lock=RLock()
     class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            if not store or self.path!="/cadastros":
+                self.send_error(404)
+                return
+            try:
+                host=self.headers.get("Host","")
+                allowed={"127.0.0.1:"+str(self.server.server_port),"localhost:"+str(self.server.server_port)}
+                if host not in allowed or (self.headers.get("Origin") and self.headers["Origin"]!="http://"+host):
+                    self.send_error(403)
+                    return
+                length=int(self.headers.get("Content-Length","0"))
+                if not 0<length<=8192 or self.headers.get_content_type()!="application/x-www-form-urlencoded":
+                    self.send_error(400)
+                    return
+                values=parse_qs(self.rfile.read(length).decode("utf-8"),keep_blank_values=True,max_num_fields=20)
+                field=lambda name:values.get(name,[""])[0]
+                if not secrets.compare_digest(field("token"),token):
+                    self.send_error(403)
+                    return
+                company,scenario,sku=field("company"),field("scenario"),field("sku")
+                if company not in datasets or scenario not in SCENARIOS or sku not in datasets[company]["snapshot"]["data"]["products"]:
+                    self.send_error(400)
+                    return
+                with lock:
+                    changes=changes_from_form(datasets[company],field("kind"),field("item"),field("start"),field("end"),field("value"),field("reason"),field("operation"))
+                    candidate=merge(store.read(company),changes)
+                    refreshed=load_company(company,candidate)
+                    store.save(company,changes)
+                    datasets[company]=refreshed
+                self.send_response(303)
+                self.send_header("Location",query(company,"complements",scenario,sku)+"&saved=1")
+                self.end_headers()
+            except (ConfigurationError,ValueError,UnicodeError) as exc:
+                payload=("<!doctype html><html lang='pt-BR'><meta charset='utf-8'><title>Cadastro não salvo</title><h1>Cadastro não salvo</h1><p>"+esc(str(exc))+"</p><p><a href='/'>Voltar à FORJA</a></p></html>").encode("utf-8")
+                self.send_response(400)
+                self.send_header("Content-Type","text/html; charset=utf-8")
+                self.send_header("Content-Length",str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
         def do_GET(self):
             target=urlsplit(self.path)
             if target.path!="/":
@@ -241,7 +319,8 @@ def handler(datasets):
             if sku not in datasets[company]["snapshot"]["data"]["products"]:
                 self.send_error(400,"SKU invalido")
                 return
-            payload=render(datasets[company],company,view,scenario,sku,q.get("question",[""])[0][:500]).encode("utf-8")
+            with lock:
+                payload=render(datasets[company],company,view,scenario,sku,q.get("question",[""])[0][:500],token,store.audit(company) if store and view=="complements" else (), "Cadastro salvo e cenário recalculado." if q.get("saved")==["1"] else "").encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type","text/html; charset=utf-8")
             self.send_header("Content-Length",str(len(payload)))
@@ -255,9 +334,11 @@ def handler(datasets):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--port",type=int,default=8501)
+    parser.add_argument("--cadastros",type=Path,default=ROOT/"forja_cadastros.sqlite")
     args=parser.parse_args()
-    datasets={company:load_company(company) for company in COMPANIES}
-    with ThreadingHTTPServer(("127.0.0.1",args.port),handler(datasets)) as server:
+    store=Store(args.cadastros)
+    datasets={company:load_company(company,store.read(company)) for company in COMPANIES}
+    with ThreadingHTTPServer(("127.0.0.1",args.port),handler(datasets,store)) as server:
         print("FORJA | Central de decisões: http://127.0.0.1:"+str(server.server_port),flush=True)
         print("Dados sintéticos; Ctrl+C para encerrar.",flush=True)
         try:
