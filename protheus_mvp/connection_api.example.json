@@ -1,0 +1,7 @@
+{
+  "base_url": "https://api.exemplo.invalid/forja/v1",
+  "page_size": 500,
+  "timeout_seconds": 60,
+  "max_pages_per_table": 10000,
+  "max_response_bytes": 8388608
+}

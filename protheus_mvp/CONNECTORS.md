@@ -14,3 +14,6 @@ Escolher outro destino se já existir. Para um pacote externo: connectors.py imp
 
 ## Evolução: adaptadores de banco
 Consulte DB_CONNECTORS.md. A camada de extração Oracle/SQL Server sobre visões mapeadas foi adicionada; homologação real, API e sincronização continuam pendentes. O extrator SQLite permanece disponível.
+
+## Evolução: API mapeada
+Veja API_CONNECTOR.md. Adaptador HTTPS GET de um contrato FORJA de snapshot imutável, com autenticação e paginação; não equivale a compatibilidade direta com todas as APIs padrão. Sincronização e homologação pendentes.
