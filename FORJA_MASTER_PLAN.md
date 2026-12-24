@@ -23,6 +23,11 @@ Entregar diariamente ao PCP e Compras recomendações de produção e aquisiçã
 - F5: biblioteca Protheus com evidência, versão e proveniência; auditoria Ollama não destrutiva, benchmark de inferência, ferramentas restritas e explicações fundamentadas. Sem treinamento obrigatório.
 - F6: central de decisões, homologação operacional e visual, testes de isolamento, desempenho e recuperação; POC autorizada comparando planos com cliente, sem criar ordens/pedidos.
 
+## Gestão da carteira de ordens
+- Compras e PCP precisam revisar SC7 e SC2 no passado, presente e futuro: cobrar/reconciliar ordens vencidas, antecipar, postergar, reduzir, manter ou revisar encerramento antes de criar novas ordens.
+- Preservar histórico efetivo de recebimentos, apontamentos e alterações, distinguindo data planejada e realizada. Para cada ação, apresentar ordem, saldo, data original/alvo, causa, dependências e impacto de estoque/capacidade/custo. Comparar alternativas com recálculo conjunto e aprovação humana; não encerrar automaticamente.
+- Primeira fatia: revisão isolada contra requisitos congelados, sem confirmação de prazo/capacidade; ver protheus_mvp/ORDER_REVIEW.md.
+
 ## Contrato de sucesso
 Para cada recomendação apresentar SKU/material, unidade, quantidade, datas de necessidade/início/fim/emissão/recebimento aplicáveis, motivo, fontes e restrições. Diferenciar estoque abaixo da segurança, zerado e negativo; alertar compras atrasadas e plano inviável. Não confundir registros MVP_* com campos oficiais. Verificar SX3 e documentação do release antes da POC. Não presumir que a configuração de uma empresa serve para outra.
 
