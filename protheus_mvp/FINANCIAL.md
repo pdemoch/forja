@@ -21,3 +21,6 @@ Veja CASHFLOW.md: fluxo operacional parcial por cenário, títulos de abertura, 
 
 ## Tratamento de excedentes
 Veja SURPLUS.md: retirada conjunta simulada, proteção da demanda/segurança/OPs, cotações independentes e valor de referência separado de caixa e perda.
+
+## Governança de benefícios
+Veja BENEFITS.md: registro local de oportunidades, aprovação, execução, conciliação e ROI sobre benefícios elegíveis comprovados; não soma exposições projetadas.

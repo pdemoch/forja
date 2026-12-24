@@ -66,3 +66,6 @@ CASHFLOW.md: eventos de caixa operacionais condicionais, pedidos firmes separado
 
 ## Tratamento de estoques excedentes
 SURPLUS.md: limite conservador por SKU, retirada conjunta simulada e recálculo de materiais/capacidade, proteção de empenhos, segurança e atendimento. Cotações independentes de venda/devolução/descarte, valor líquido hipotético separado do estoque/caixa/benefício. Acrescentar lote, validade, qualidade, propriedade, cotação, custos, aprovação e documentos à matriz final. Não executar destinação ou transferência automaticamente. Próxima etapa: governança dos benefícios identificados, aprovados e realizados.
+
+## Governança de benefícios e ROI
+BENEFITS.md: registro SQLite segregado por empresa/ambiente, eventos de identificação/aprovação/execução/verificação, evidência exclusiva e escopo declarado, resultado negativo preservado, ROI apenas sobre benefícios líquidos elegíveis conciliados e custos completos do programa. Exposições e caixa não somados. Requisitos finais incluem versão do cenário-base, escopo, documentos, responsável e metodologia de conciliação, custos incrementais e custo do programa. Identidade/autorização real, integração web, correções e conciliação contábil nativa pendentes. Próxima fase: base de conhecimento e Oráculo.

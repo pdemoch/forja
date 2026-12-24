@@ -324,6 +324,8 @@ def financial_page(data,company):
         body+=section("Excesso atual e saldo protegido",table(["SKU","UM","Elegível","Excluído","Acima da política","Retirada testada","Valor de referência","Situação"],[(x["sku"],x["unit"],x["physical"],x["excluded"],x["excess"],x["quantity_checked"],money(x["checked_value"]),x["status"]) for x in extra["candidates"]]))
         body+=section("Alternativas de destinação — independentes",table(["SKU","Alternativa","Quantidade","Valor de referência","Líquido hipotético","Líquido menos referência","Fonte"],[(x["sku"],o["action"],o["quantity"],money(o["reference_book_value"]),money(o["net_cash_estimate"]),money(o["net_vs_book"]),o["source"]) for x in extra["candidates"] for o in x["alternatives"]]),"Não somar alternativas sobre o mesmo estoque; nenhuma entrada adicionada ao fluxo de caixa.")
         body+=section("Limites da destinação","".join("<p>"+esc(x)+"</p>" for x in extra["replay_reasons"]+extra["limitations"]))
+    from benefits import scenario_opportunities
+    body+=section("Oportunidades identificadas — não somar",table(["Indicador","Estimativa","Tipo de impacto"],[(x["label"],money(x["estimate"]),x["kind"]) for x in scenario_opportunities(r)]),"Exposições simuladas não entram no ROI. O registro de aprovação, execução, comprovação e custos do programa está disponível no módulo benefits.py.")
     body+=section("Limites","".join("<p>"+esc(x)+"</p>" for x in r["limitations"]))
     return body
 
