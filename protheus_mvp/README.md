@@ -1,6 +1,6 @@
 # FORJA Protheus — Base sintética inicial
 
-Novo direcionamento: planejamento industrial exclusivo Protheus. Este diretório é independente da antiga fábrica universal de agentes. Não contém dados reais, credenciais, POC ou motor MRP. Os documentos antigos na raiz permanecem históricos até revisão do Master Plan.
+Planejamento industrial exclusivo Protheus. Esta é a base sintética inicial da FORJA. Não contém dados reais, credenciais, POC ou motor MRP.
 
 ## Como executar
 
