@@ -18,3 +18,6 @@ Consulte FINANCIAL_ADVANCED.md para custo de capital, armazenagem, excesso de es
 
 ## Fluxo de caixa
 Veja CASHFLOW.md: fluxo operacional parcial por cenário, títulos de abertura, prazos de recebimento/pagamento, custos desembolsáveis de conversão e CCC histórico independente.
+
+## Tratamento de excedentes
+Veja SURPLUS.md: retirada conjunta simulada, proteção da demanda/segurança/OPs, cotações independentes e valor de referência separado de caixa e perda.

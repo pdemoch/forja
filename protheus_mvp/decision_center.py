@@ -318,6 +318,12 @@ def financial_page(data,company):
         if h is not None:
             body+=section("Ciclo de conversão de caixa histórico",cards([(k,fmt(v.quantize(Decimal(".01")))+" dias" if v is not None else "Não calculado",h["source"]) for k,v in h["values"].items()]),dt(h["period_start"])+" a "+dt(h["period_end"])+" — demonstração contábil independente da projeção.")
         body+=section("Limites do fluxo de caixa","".join("<p>"+esc(x)+"</p>" for x in cash["limitations"]))
+    extra=r["surplus"]
+    if extra is not None:
+        body+=section("Tratamento de estoque excedente",cards([("Saldo de referência testado",money(extra["checked_reference_value"]),"Não é estoque liberado nem ganho comprovado"),("Teste conjunto",extra["joint_status"],"Materiais e capacidade recalculados")]),"Retirada hipotética na data-base, sem alterar o ERP.")
+        body+=section("Excesso atual e saldo protegido",table(["SKU","UM","Elegível","Excluído","Acima da política","Retirada testada","Valor de referência","Situação"],[(x["sku"],x["unit"],x["physical"],x["excluded"],x["excess"],x["quantity_checked"],money(x["checked_value"]),x["status"]) for x in extra["candidates"]]))
+        body+=section("Alternativas de destinação — independentes",table(["SKU","Alternativa","Quantidade","Valor de referência","Líquido hipotético","Líquido menos referência","Fonte"],[(x["sku"],o["action"],o["quantity"],money(o["reference_book_value"]),money(o["net_cash_estimate"]),money(o["net_vs_book"]),o["source"]) for x in extra["candidates"] for o in x["alternatives"]]),"Não somar alternativas sobre o mesmo estoque; nenhuma entrada adicionada ao fluxo de caixa.")
+        body+=section("Limites da destinação","".join("<p>"+esc(x)+"</p>" for x in extra["replay_reasons"]+extra["limitations"]))
     body+=section("Limites","".join("<p>"+esc(x)+"</p>" for x in r["limitations"]))
     return body
 

@@ -1,0 +1,12 @@
+# Tratamento de estoque excedente — primeira etapa
+Usa políticas máximas explícitas da seção advanced do JSON financeiro. Limite conservador por SKU: mínimo entre excesso atual, saldo não empenhado informado, saldo inicial acima da segurança, menor exposição acima da segurança em ambos os MRPs e menor estoque acima da segurança nos quatro cenários. Estoque excluído permanece separado e não é candidato à retirada. Sem política, não calcula excesso. Simula retirada conjunta na data-base em cópia, recalcula os dois MRPs e quatro triagens diárias; rejeita conjunto integral se mudar propostas, alocações de negociação, compras incluídas, piorar atendimento ou déficit de segurança/exposição, ou perder OP previamente viável. Não busca máximo global nem afirma autorização de retirada. Horizonte finito, sem lote/validade/qualidade/propriedade ou demanda posterior; validar fisicamente e com PCP/Qualidade antes de decidir. Transferência, substituição e reaproveitamento precisam de restrições de destino, engenharia, unidades e lotes; não executados aqui.
+
+surplus_options é opcional, por SKU, lista {id,action sale/supplier_return/disposal,unit,max_quantity,unit_proceeds,unit_cash_cost,source}. Alternativas independentes, não somar quantidades sobrepostas. Líquido hipotético = quantidade limitada ao saldo testado e cotação × (valor de recuperação - custo desembolsável). Comparação líquido menos custo de estoque é referência, não lucro/prejuízo contábil. Devolução assume restituição monetária apenas quando cotada; crédito, compensação e impostos não modelados. Descarte sem venda não gera receita. Sem cotação não presume valor recuperável. Não altera caixa dos cenários ou perda registrada. Valores reais devem ter aprovação e validade da oferta, custos/logística, restrições fiscais, destino e evidência posterior.
+
+Requisitos POC: saldo elegível e excluído por local, empenhos, estoque máximo e segurança por SKU/unidade, histórico e demanda futura, lote/validade/qualidade/propriedade, custo médio, propostas de venda/devolução/descarte, quantidade máxima, valor unitário, custos, fonte, validade, aprovação e documento de execução. SB8, SD1/SD2/SD3 e fontes locais são candidatos à homologação de lote/movimento; não confundir campos sintéticos com nativos. Incluir na matriz de requisitos e nos fluxos técnicos. Sem escrita no ERP. 
+```cmd
+python -B -m unittest discover -v
+python -B financial.py empresa_a --demo
+python -B financial.py empresa_b --demo
+```
+Oito testes novos previstos. Cotações fictícias apenas na demonstração. 

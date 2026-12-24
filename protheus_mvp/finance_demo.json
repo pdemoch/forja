@@ -148,5 +148,36 @@
       "credit_purchases": 6200,
       "source": "Demonstrativo contábil fictício de 31 dias"
     }
+  },
+  "surplus_options": {
+    "MP-EXC": [
+      {
+        "id": "COT-VENDA-01",
+        "action": "sale",
+        "unit": "KG",
+        "max_quantity": 1000,
+        "unit_proceeds": "3",
+        "unit_cash_cost": "0.2",
+        "source": "Cotação fictícia de venda de excedente"
+      },
+      {
+        "id": "COT-DEV-01",
+        "action": "supplier_return",
+        "unit": "KG",
+        "max_quantity": 500,
+        "unit_proceeds": "4",
+        "unit_cash_cost": "0.1",
+        "source": "Hipótese fictícia de devolução com restituição monetária"
+      },
+      {
+        "id": "COT-DESC-01",
+        "action": "disposal",
+        "unit": "KG",
+        "max_quantity": 1000,
+        "unit_proceeds": "0",
+        "unit_cash_cost": "0.5",
+        "source": "Cotação fictícia de descarte autorizado"
+      }
+    ]
   }
 }

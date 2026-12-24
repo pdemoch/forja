@@ -63,3 +63,6 @@ FINANCIAL_ADVANCED.md: custo de oportunidade do capital, armazenagem e excesso a
 
 ## Caixa e capital de giro
 CASHFLOW.md: eventos de caixa operacionais condicionais, pedidos firmes separados de previsão, custo de conversão desembolsável sem duplicar materiais, títulos de abertura, prazos e cauda após horizonte. CCC histórico com médias e fluxos contábeis do mesmo período. Incluir SE1/SE2 candidatos e fontes de Controladoria na matriz final, vínculo de títulos/documentos, critérios de conciliação e campos por unidade. Não equivale a fluxo bancário completo. Integração nativa financeira, parcelamentos, tributos e comprovação de benefícios ainda pendentes.
+
+## Tratamento de estoques excedentes
+SURPLUS.md: limite conservador por SKU, retirada conjunta simulada e recálculo de materiais/capacidade, proteção de empenhos, segurança e atendimento. Cotações independentes de venda/devolução/descarte, valor líquido hipotético separado do estoque/caixa/benefício. Acrescentar lote, validade, qualidade, propriedade, cotação, custos, aprovação e documentos à matriz final. Não executar destinação ou transferência automaticamente. Próxima etapa: governança dos benefícios identificados, aprovados e realizados.

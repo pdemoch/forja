@@ -8,6 +8,7 @@ from pathlib import Path
 from normalizer import ROOT, ConfigurationError, require, qty, text
 import financial_advanced
 import cashflow
+import surplus
 
 ZERO=Decimal(0)
 METRICS={
@@ -127,6 +128,7 @@ def evaluate_financial(data,raw):
             "actual_recorded":historical,
             "advanced":financial_advanced.evaluate(data,params,raw.get("advanced")),
             "cashflow":cashflow.evaluate(data,params,raw.get("cashflow")),
+            "surplus":surplus.evaluate(data,params,raw.get("advanced"),raw.get("surplus_options")),
             "current_eligible_stock":value_amounts({k:r["physical"] for k,r in stock.items()},params,("stock_unit_cost",)),
             "current_excluded_stock":value_amounts({k:r["excluded"] for k,r in stock.items()},params,("stock_unit_cost",)),
             "scenarios":cases,
@@ -141,7 +143,7 @@ def evaluate_financial(data,raw):
                            "Estoque é ativo, não prejuízo; estoque excluído não é necessariamente obsoleto.",
                            "Valores de OPs bloqueadas são individuais e não devem ser somados entre níveis produtivos.",
                            "Perdas registradas dependem de evidência informada e conciliação contábil; não somar com riscos ou com compras evitáveis.",
-                           "Não há custo real por ordem, custo de urgência, multas, impostos detalhados, custo de capital ou data de pagamento neste módulo."]}
+                           "Custos reais por ordem, urgência, multas, tributos detalhados e datas efetivas de pagamento ainda exigem integração homologada."]}
 
 def money(value):
     if value is None:
@@ -207,6 +209,18 @@ def show(r):
             for k,v in h["values"].items():
                 print(k,":",str(v.quantize(Decimal(".01")))+" dias" if v is not None else "Não calculado")
         for line in cash["limitations"]:
+            print("-",line)
+    if r["surplus"] is not None:
+        extra=r["surplus"]
+        print("\nTRATAMENTO DE ESTOQUE EXCEDENTE | teste conjunto:",extra["joint_status"])
+        print("Valor de referência do saldo testado:",money(extra["checked_reference_value"]))
+        for row in extra["candidates"]:
+            print(row["sku"],"| elegível:",row["physical"],row["unit"],"| excluído:",row["excluded"],
+                  "| excesso:",row["excess"],"| retirada testada:",row["quantity_checked"],"|",row["status"],money(row["checked_value"]))
+            for opt in row["alternatives"]:
+                print("  ALTERNATIVA",opt["id"],opt["action"],"| quantidade:",opt["quantity"],
+                      "| líquido hipotético:",money(opt["net_cash_estimate"]),"| líquido menos valor de referência:",money(opt["net_vs_book"]))
+        for line in extra["replay_reasons"]+extra["limitations"]:
             print("-",line)
     for line in r["limitations"]:
         print("-",line)
