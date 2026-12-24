@@ -34,9 +34,9 @@ class FixtureTests(unittest.TestCase):
                     else:
                         lot = scalar("SELECT BZ_LOTE FROM SBZ WHERE BZ_FILIAL=? AND BZ_COD='PA-A' AND D_E_L_E_T_<>'*'", (branch,))
                     self.assertEqual(stock("PA-A", w["sale"][0]), expected["PA_A_sale_stock"])
-                    self.assertEqual(stock("PA-A", w["blocked"][0]), expected["PA_A_blocked_stock"])
+                    self.assertEqual(stock("PA-A", w["excluded"][0]), expected["PA_A_blocked_stock"])
                     self.assertEqual(stock("MP-RES", w["raw"][0]), expected["MP_RES_raw_stock"])
-                    self.assertEqual(stock("MP-RES", w["blocked"][0]), expected["MP_RES_blocked_stock"])
+                    self.assertEqual(stock("MP-RES", w["excluded"][0]), expected["MP_RES_blocked_stock"])
                     self.assertEqual(sales, expected["PA_A_open_sales"])
                     self.assertEqual(op, expected["PA_A_open_production"])
                     self.assertEqual(receipt, expected["MP_RES_confirmed_receipt"])
