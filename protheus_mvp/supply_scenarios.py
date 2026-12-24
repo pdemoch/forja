@@ -15,7 +15,7 @@ from constraints import read_capacity, screen
 
 ZERO = Decimal(0)
 
-def reuse_pending(snapshot, basis):
+def reuse_pending(snapshot, basis, allow_advance=True):
     """Greedy allocation of current lot-rounded MRP proposals to pending PCs.
 
     Every allocated slice is deducted from the original pending balance once.
@@ -23,6 +23,7 @@ def reuse_pending(snapshot, basis):
     is moved or reduced. Orders outside the horizon and overdue orders are left
     for separate review.
     """
+    require(type(allow_advance) is bool,"Política de antecipação inválida")
     require(not snapshot["data"].get("conditional_receipts"),"Use o snapshot original, não um cenário")
     original=plan(snapshot,basis)
     scenario=copy.deepcopy(snapshot)
@@ -39,7 +40,7 @@ def reuse_pending(snapshot, basis):
         if not first<=target<=last:
             continue
         need=p["quantity"]
-        options=sorted((r for r in pending if r["sku"]==p["sku"] and first<=r["due"]<=last),
+        options=sorted((r for r in pending if r["sku"]==p["sku"] and first<=r["due"]<=last and (allow_advance or r["due"]<=target)),
                        key=lambda r:(r["due"],r["id"]))
         for r in options:
             amount=min(need,remaining[r["id"]])

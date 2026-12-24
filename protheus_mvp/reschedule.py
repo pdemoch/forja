@@ -15,6 +15,7 @@ from normalizer import ROOT, ConfigurationError, load_profile, normalize, requir
 from planner import plan, working, move_workdays
 from constraints import read_capacity, screen
 from routing import allocate
+import hourly
 from supply_scenarios import reuse_pending
 
 ZERO=Decimal(0)
@@ -37,7 +38,7 @@ def no_worse(before,after):
                for old,new in zip(before["inventory"],after["inventory"])
                for sku in old["commercial_backlog"])
 
-def recover(snapshot,planning,routes,calendar,include_proposed_purchases=False):
+def recover(snapshot,planning,routes,calendar,include_proposed_purchases=False,shift_windows=None,max_trials=None):
     """Find earliest accepted later start per blocked proposed OP.
 
     Every trial replays ALL orders from the original stock. Accept only if
@@ -49,8 +50,14 @@ def recover(snapshot,planning,routes,calendar,include_proposed_purchases=False):
     basis=planning["day_basis"]
     original=copy.deepcopy(planning)
     current=copy.deepcopy(planning)
-    fixed=screen(snapshot,current,routes,calendar,include_proposed_purchases)
+    require(max_trials is None or (type(max_trials) is int and max_trials>=0),"Limite de tentativas inválido")
+    fixed=screen(snapshot,current,routes,calendar,include_proposed_purchases,shift_windows=shift_windows)
+    windows=None
+    if shift_windows is not None:
+        windows,_=hourly.prepare(shift_windows,calendar,routes,first.isoformat(),last.isoformat())
     result=fixed
+    trials=0
+    exhausted=False
     targets={p["id"]:p for p in original["proposals"] if p["kind"]=="manufacture"}
     materials=defaultdict(lambda:defaultdict(lambda:ZERO))
     for sku,inv in original["inventory"].items():
@@ -88,7 +95,12 @@ def recover(snapshot,planning,routes,calendar,include_proposed_purchases=False):
                 if not route:
                     start+=ONE
                     continue
-                if "operations" in route:
+                if windows is not None:
+                    _,errors=hourly.allocate(route,p["quantity"],s,f,windows,{})
+                    if errors:
+                        start+=ONE
+                        continue
+                elif "operations" in route:
                     _,errors=allocate(route,p["quantity"],s,f,calendar,{})
                     if errors:
                         start+=ONE
@@ -104,7 +116,11 @@ def recover(snapshot,planning,routes,calendar,include_proposed_purchases=False):
                 row.update(release_date=s,receipt_date=f,bom_reference_date=s)
                 # Demand pegging quantities remain frozen in the planner
                 # ledger; screen consumes them at the updated start.
-                simulated=screen(snapshot,trial,routes,calendar,include_proposed_purchases)
+                if max_trials is not None and trials>=max_trials:
+                    exhausted=True
+                    break
+                trials+=1
+                simulated=screen(snapshot,trial,routes,calendar,include_proposed_purchases,shift_windows=shift_windows)
                 prior=passed(result)
                 if key in passed(simulated) and prior<=passed(simulated) and no_worse(result,simulated):
                     moves.append({"id":key,"sku":p["sku"],"quantity":p["quantity"],"original_start":p["release_date"],
@@ -114,12 +130,14 @@ def recover(snapshot,planning,routes,calendar,include_proposed_purchases=False):
                     progress=True
                     break
                 start+=ONE
-        if not progress:
+            if exhausted:
+                break
+        if exhausted or not progress:
             break
     return {"scenario":fixed["scenario"],"moves":moves,"fixed_screen":fixed,"recovered_screen":result,
             "unresolved":[r for r in result["orders"] if r["status"]=="blocked"],
             "before":backlog_metrics(fixed),"after":backlog_metrics(result),
-            "policy":"greedy_forward_frozen_quantities"}
+            "policy":"greedy_forward_frozen_quantities","trials":trials,"budget_exhausted":exhausted}
 
 def evaluate(snapshot,basis,routes,calendar):
     planning=plan(snapshot,basis)
