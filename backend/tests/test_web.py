@@ -7,6 +7,10 @@ def test_web_and_scoped_lists(tmp_path):
     page = client.get("/")
     assert page.status_code == 200
     assert "Grande Forja" in page.text
+    assert "DIAGNÓSTICO DO AGENTE" in page.text
+    assert 'id="agentCard"' in page.text
+    assert "Contrato técnico do agente (JSON)" in page.text
+    assert client.get("/assets/forge.svg").status_code == 200
     assert "Content-Security-Policy" in page.headers
     assert client.get("/assets/app.js").status_code == 200
     assert client.get("/assets/style.css").status_code == 200

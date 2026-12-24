@@ -15,6 +15,72 @@ async function api(path,method="GET",data,token=state.token){
 function path(){return base+"/"+encodeURIComponent(state.workspace.id);}
 function current(){return state.versions.find(v=>v.id===state.selected);}
 function versionPath(){return path()+"/versions/"+encodeURIComponent(state.selected);}
+const errorNames={invalid_stock_schema:"O registro não possui todos os campos numéricos necessários.",item_not_found:"O produto não foi encontrado no catálogo.",tool_not_allowed:"A ferramenta solicitada não está autorizada."};
+const caseNames={low:"Detecta estoque abaixo do mínimo",ok:"Reconhece estoque adequado",missing_field:"Trata registros incompletos",forbidden_tool:"Bloqueia ferramentas não autorizadas"};
+const scenarios={low:{stock:2,minimum:5},ok:{stock:8,minimum:5},invalid:{stock:2,minimum:null}};
+function describeRun(run){
+  if(run.status==="failed")return {kind:"failed",symbol:"!",title:"Falha controlada",text:errorNames[run.error]||"A execução terminou com erro."};
+  if(run.status==="succeeded"&&run.result?.alert===true)return {kind:"alert",symbol:"!",title:"Estoque abaixo do mínimo",text:"O agente identificou uma ruptura potencial e emitiu um alerta."};
+  if(run.status==="succeeded"&&run.result?.alert===false)return {kind:"ok",symbol:"✓",title:"Estoque adequado",text:"O agente confirmou que o estoque atende ao mínimo. Nenhum alerta necessário."};
+  return {kind:"neutral",symbol:"◇",title:statusNames[run.status]||"Estado desconhecido",text:"Nenhum diagnóstico disponível."};
+}
+function renderScenario(){
+  const s=scenarios[$("item").value],target=$("scenarioPreview");
+  target.replaceChildren();
+  if(!s)return;
+  const heading=document.createElement("strong");heading.textContent="Dados fictícios de entrada";target.append(heading);
+  const row=document.createElement("div");row.className="scenario-values";
+  for(const [label,value] of [["Estoque atual",s.stock],["Estoque mínimo",s.minimum]]){
+    const item=document.createElement("div"),caption=document.createElement("small"),number=document.createElement("strong");
+    caption.textContent=label;number.textContent=value===null?"Ausente":value+" caixas";item.append(caption,number);row.append(item);
+  }
+  target.append(row);
+  if(s.minimum!==null){
+    const bars=document.createElement("div");bars.className="scenario-bars";
+    for(const [label,value] of [["Atual",s.stock],["Mínimo",s.minimum]]){
+      const line=document.createElement("div"),name=document.createElement("span"),meter=document.createElement("meter");
+      name.textContent=label;meter.min=0;meter.max=Math.max(s.stock,s.minimum,10);meter.value=value;meter.setAttribute("aria-label",label+" "+value+" caixas");line.append(name,meter);bars.append(line);
+    }
+    target.append(bars);
+  }
+}
+function showRun(run,scenario=null){
+  const card=$("runCard"),context=$("resultContext");
+  context.hidden=true;context.textContent="";
+  $("runTechnical").hidden=!run;$("runTechnical").open=false;$("runMetrics").hidden=!run;
+  if(!run){card.dataset.kind="neutral";$("outcomeSymbol").textContent="◇";$("outcomeTitle").textContent="Aguardando execução";$("outcomeText").textContent="Selecione um cenário e execute uma versão publicada.";$("result").textContent="";return;}
+  const d=describeRun(run);
+  card.dataset.kind=d.kind;$("outcomeSymbol").textContent=d.symbol;$("outcomeTitle").textContent=d.title;$("outcomeText").textContent=d.text;
+  $("runDuration").textContent=Number(run.duration_ms).toFixed(3)+" ms";$("runTokens").textContent=String(run.tokens);
+  const s=scenarios[scenario];
+  if(s){context.hidden=false;context.textContent="Entrada desta execução: "+s.stock+" caixas em estoque · mínimo "+(s.minimum===null?"ausente":s.minimum+" caixas")+(s.minimum!==null&&run.result?.alert===true?" · déficit de "+(s.minimum-s.stock)+" caixas":"");}
+  else{context.hidden=false;context.textContent="Registro histórico. A entrada original não é persistida nesta versão.";}
+  $("result").textContent=JSON.stringify(run,null,2);
+}
+function renderAgent(w,v){
+  $("agentEmpty").hidden=!!v;$("agentCard").hidden=!v;
+  const discovery=w?.discovery, status=v?.status;
+  const stages=[discovery==="approved",!!v,["awaiting_approval","approved","published"].includes(status),status==="published"];
+  const nodes=$("journey").children;
+  let next=stages.indexOf(false);if(next<0)next=4;
+  Array.from(nodes).forEach((node,i)=>{node.dataset.stage=stages[i]?"done":i===next&&w?"current":"pending";if(i===next&&w)node.setAttribute("aria-current","step");else node.removeAttribute("aria-current");});
+  $("journeyCount").textContent=w?stages.filter(Boolean).length+" / 4 marcos":"—";
+  $("nextStep").textContent=!w?"Conecte uma oficina":discovery==="review"?"Revise e aprove o catálogo":!stages[0]?"Descubra o catálogo":!v?"Fabrique um agente":status==="rejected"?"Validação rejeitada: fabrique outra versão":status==="draft"?"Valide o agente":status==="awaiting_approval"?"Revise os testes e aprove":status==="approved"?"Publique a versão":status==="published"?"Agente disponível para execução":"Verifique o estado do agente";
+  if(!v){$("spec").textContent="";return;}
+  const spec=v.spec;
+  $("agentName").textContent=spec.name;$("agentStatus").textContent=statusNames[status]||status;$("agentStatus").dataset.status=status;
+  $("agentMission").textContent="Identificar produtos cujo estoque está abaixo do mínimo configurado e emitir um diagnóstico.";
+  $("agentIdentity").textContent="Oficina: "+w.name+" · versão "+v.id.slice(0,8);
+  $("agentMode").textContent=spec.execution_mode==="deterministic"?"Regra Python, sem LLM":spec.execution_mode;
+  $("agentTools").textContent=(spec.allowed_tools||[]).map(x=>x==="demo.get_item"?"Consultar produto (demo)":x).join(", ")||"Nenhuma";
+  $("agentPermission").textContent=spec.permissions?.write===false?"Somente leitura":"Ver contrato";
+  $("agentBudget").textContent=String(spec.budget?.max_tokens??"—");
+  const cases=Array.isArray(v.validation)?v.validation:[];
+  $("validationSummary").textContent=cases.length?cases.filter(c=>c.passed).length+" de "+cases.length+" testes aprovados":"Aguardando validação. Nenhum teste executado para esta versão.";
+  $("validationCases").replaceChildren();
+  for(const c of cases){const el=document.createElement("div");el.className="validation-case";el.dataset.passed=String(c.passed);el.textContent=(c.passed?"✓ ":"✕ ")+(caseNames[c.case]||c.case)+(c.passed?" — aprovado":" — reprovado");$("validationCases").append(el);}
+  $("spec").textContent=JSON.stringify({status,spec,validation:v.validation},null,2);
+}
 function render(){
   const w=state.workspace,v=current(),s=v?.status,d=w?.discovery,disabled=state.busy;
   $("active").textContent=w?.name||"Nenhuma conectada";
@@ -27,14 +93,19 @@ function render(){
   const select=$("version");select.replaceChildren(new Option("Selecione uma versão",""));
   state.versions.forEach(x=>select.add(new Option(x.spec.name+" · "+(statusNames[x.status]||x.status)+" · "+x.id.slice(0,8),x.id)));
   select.value=state.selected;
-  $("spec").textContent=v?JSON.stringify({status:v.status,spec:v.spec,validation:v.validation},null,2):"O contrato do agente aparecerá aqui.";
+  renderAgent(w,v);
+  $("runSummary").hidden=!w;
+  $("historyTotal").textContent=state.runs.length;
+  $("historyAlerts").textContent=state.runs.filter(r=>r.status==="succeeded"&&r.result?.alert===true).length;
+  $("historyOk").textContent=state.runs.filter(r=>r.status==="succeeded"&&r.result?.alert===false).length;
+  $("historyFailed").textContent=state.runs.filter(r=>r.status==="failed").length;
   $("history").replaceChildren();
   for(const run of state.runs){
     const tr=document.createElement("tr");
-    for(const val of [run.created_at,statusNames[run.status]||run.status,Number(run.duration_ms).toFixed(3)+" ms",run.tokens,run.trace_id]){
+    for(const val of [run.created_at,describeRun(run).title,Number(run.duration_ms).toFixed(3)+" ms",run.tokens,run.trace_id]){
       const td=document.createElement("td");td.textContent=String(val);tr.append(td);
     }
-    const link=document.createElement("button");link.type="button";link.textContent="Detalhes";link.disabled=disabled;link.onclick=()=>{$("result").textContent=JSON.stringify(run,null,2);$("arsenal").scrollIntoView();};
+    const link=document.createElement("button");link.type="button";link.textContent="Detalhes";link.disabled=disabled;link.onclick=()=>{showRun(run);$("arsenal").scrollIntoView();};
     const td=document.createElement("td");td.append(link);tr.append(td);$("history").append(tr);
   }
   $("empty").hidden=state.runs.length>0;
@@ -46,7 +117,7 @@ async function refresh(){
   if(!current())state.selected=versions[0]?.id||"";
 }
 function clearCredentials(){$("credentials").hidden=true;$("newKey").value="";$("newId").value="";$("newKey").type="password";}
-function reset(){state.workspace=null;state.token=null;state.versions=[];state.runs=[];state.selected="";$("result").textContent="Nenhuma execução selecionada.";clearCredentials();}
+function reset(){state.workspace=null;state.token=null;state.versions=[];state.runs=[];state.selected="";showRun(null);clearCredentials();}
 async function action(fn){
   if(state.busy)return;
   state.busy=true;document.body.classList.add("busy");render();
@@ -66,7 +137,9 @@ $("connect").addEventListener("submit",e=>{e.preventDefault();action(async()=>{
 });});
 $("showKey").onclick=()=>{$("newKey").type=$("newKey").type==="password"?"text":"password";};
 $("disconnect").onclick=()=>{reset();$("key").value="";$("admin").value="";message("Oficina desconectada.");render();};
-$("version").onchange=()=>{state.selected=$("version").value;render();};
+$("version").onchange=()=>{state.selected=$("version").value;showRun(null);render();};
+$("item").onchange=renderScenario;
+renderScenario();
 const step=(id,suffix,success,version=false)=>{$(id).onclick=()=>action(async()=>{
   const r=await api((version?versionPath():path())+suffix,"POST");
   if(r.version_id)state.selected=r.version_id;
@@ -79,8 +152,9 @@ step("validate","/validate","Validação concluída",true);
 step("approve","/approve","Versão aprovada",true);
 step("publish","/publish","Versão publicada",true);
 $("execute").onsubmit=e=>{e.preventDefault();action(async()=>{
-  const r=await api(versionPath()+"/executions","POST",{item_id:$("item").value});
-  $("result").textContent=JSON.stringify(r,null,2);await refresh();message(r.status==="succeeded"?"Execução concluída.":"Execução falhou: "+r.error,r.status!=="succeeded");
+  const scenario=$("item").value;
+  const r=await api(versionPath()+"/executions","POST",{item_id:scenario});
+  showRun(r,scenario);await refresh();message(r.status==="succeeded"?"Execução concluída.":"Execução falhou: "+r.error,r.status!=="succeeded");
 });};
 api("/health","GET",undefined,null).then(h=>{$("health").textContent=h.status==="ok"?"Online":h.status;$("ollama").textContent=h.ollama==="not_integrated"?"Ollama não integrado":h.ollama;if(!h.admin_configured)message("Configure FORJA_ADMIN_TOKEN antes de criar oficinas.",true);}).catch(()=>{$("health").textContent="Indisponível";message("Não foi possível acessar o motor.",true);});
 render();
