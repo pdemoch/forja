@@ -1,0 +1,482 @@
+{
+  "schema_version": 1,
+  "company_id": "empresa_b",
+  "company_name": "Indústria Beta (fictícia)",
+  "snapshot_date": "2027-01-04",
+  "horizon_days": 30,
+  "source": {
+    "kind": "csv_fixture",
+    "directory": "data/empresa_b"
+  },
+  "tables": {
+    "SB1": {
+      "source": "SB1",
+      "branch_field": "B1_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "B1_FILIAL": "B1_FILIAL",
+        "B1_COD": "B1_COD",
+        "B1_DESC": "B1_DESC",
+        "B1_TIPO": "B1_TIPO",
+        "B1_UM": "B1_UM",
+        "B1_PE": "B1_PE",
+        "B1_EMIN": "B1_EMIN",
+        "B1_LOTE": "B1_LOTE",
+        "B1_LE": "B1_LE",
+        "B1_MRP": "B1_MRP"
+      }
+    },
+    "SB2": {
+      "source": "SB2",
+      "branch_field": "B2_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "B2_FILIAL": "B2_FILIAL",
+        "B2_COD": "B2_COD",
+        "B2_LOCAL": "B2_LOCAL",
+        "B2_QATU": "B2_QATU",
+        "B2_QEMP": "B2_QEMP",
+        "B2_RESERVA": "B2_RESERVA"
+      }
+    },
+    "SG1": {
+      "source": "SG1",
+      "branch_field": "G1_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "G1_FILIAL": "G1_FILIAL",
+        "G1_COD": "G1_COD",
+        "G1_COMP": "G1_COMP",
+        "G1_QUANT": "G1_QUANT",
+        "G1_INI": "G1_INI",
+        "G1_FIM": "G1_FIM"
+      }
+    },
+    "SC2": {
+      "source": "SC2",
+      "branch_field": "C2_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "C2_FILIAL": "C2_FILIAL",
+        "C2_NUM": "C2_NUM",
+        "C2_ITEM": "C2_ITEM",
+        "C2_SEQUEN": "C2_SEQUEN",
+        "C2_PRODUTO": "C2_PRODUTO",
+        "C2_LOCAL": "C2_LOCAL",
+        "C2_QUANT": "C2_QUANT",
+        "C2_QUJE": "C2_QUJE",
+        "C2_DATPRI": "C2_DATPRI",
+        "C2_DATPRF": "C2_DATPRF",
+        "MVP_STATUS": "MVP_STATUS"
+      }
+    },
+    "SD4": {
+      "source": "SD4",
+      "branch_field": "D4_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "D4_FILIAL": "D4_FILIAL",
+        "D4_OP": "D4_OP",
+        "D4_COD": "D4_COD",
+        "D4_LOCAL": "D4_LOCAL",
+        "D4_QUANT": "D4_QUANT",
+        "D4_DATA": "D4_DATA",
+        "MVP_STATUS": "MVP_STATUS"
+      }
+    },
+    "SC7": {
+      "source": "SC7",
+      "branch_field": "C7_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "C7_FILIAL": "C7_FILIAL",
+        "C7_NUM": "C7_NUM",
+        "C7_ITEM": "C7_ITEM",
+        "C7_PRODUTO": "C7_PRODUTO",
+        "C7_LOCAL": "C7_LOCAL",
+        "C7_QUANT": "C7_QUANT",
+        "C7_QUJE": "C7_QUJE",
+        "C7_EMISSAO": "C7_EMISSAO",
+        "C7_DATPRF": "C7_DATPRF",
+        "C7_FORNECE": "C7_FORNECE",
+        "C7_LOJA": "C7_LOJA",
+        "MVP_STATUS": "MVP_STATUS"
+      }
+    },
+    "SC1": {
+      "source": "SC1",
+      "branch_field": "C1_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "C1_FILIAL": "C1_FILIAL",
+        "C1_NUM": "C1_NUM",
+        "C1_ITEM": "C1_ITEM",
+        "C1_PRODUTO": "C1_PRODUTO",
+        "C1_LOCAL": "C1_LOCAL",
+        "C1_QUANT": "C1_QUANT",
+        "C1_QUJE": "C1_QUJE",
+        "C1_DATPRF": "C1_DATPRF",
+        "MVP_STATUS": "MVP_STATUS"
+      }
+    },
+    "SC5": {
+      "source": "SC5",
+      "branch_field": "C5_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "C5_FILIAL": "C5_FILIAL",
+        "C5_NUM": "C5_NUM",
+        "C5_CLIENTE": "C5_CLIENTE",
+        "C5_LOJACLI": "C5_LOJACLI",
+        "C5_EMISSAO": "C5_EMISSAO",
+        "MVP_STATUS": "MVP_STATUS"
+      }
+    },
+    "SC6": {
+      "source": "SC6",
+      "branch_field": "C6_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "C6_FILIAL": "C6_FILIAL",
+        "C6_NUM": "C6_NUM",
+        "C6_ITEM": "C6_ITEM",
+        "C6_PRODUTO": "C6_PRODUTO",
+        "C6_LOCAL": "C6_LOCAL",
+        "C6_QTDVEN": "C6_QTDVEN",
+        "C6_QTDENT": "C6_QTDENT",
+        "C6_ENTREG": "C6_ENTREG"
+      }
+    },
+    "SC4": {
+      "source": "SC4",
+      "branch_field": "C4_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "C4_FILIAL": "C4_FILIAL",
+        "C4_PRODUTO": "C4_PRODUTO",
+        "MVP_FORECAST_DATE": "MVP_FORECAST_DATE",
+        "MVP_FORECAST_QTY": "MVP_FORECAST_QTY"
+      }
+    },
+    "SBZ": {
+      "source": "SBZ",
+      "branch_field": "BZ_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "BZ_FILIAL": "BZ_FILIAL",
+        "BZ_COD": "BZ_COD",
+        "BZ_PE": "BZ_PE",
+        "BZ_EMIN": "BZ_EMIN",
+        "BZ_LOTE": "BZ_LOTE",
+        "BZ_LE": "BZ_LE"
+      }
+    },
+    "SB8": {
+      "source": "SB8",
+      "branch_field": "B8_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "B8_FILIAL": "B8_FILIAL",
+        "B8_PRODUTO": "B8_PRODUTO",
+        "B8_LOCAL": "B8_LOCAL",
+        "B8_LOTECTL": "B8_LOTECTL",
+        "B8_SALDO": "B8_SALDO",
+        "B8_DTVALID": "B8_DTVALID",
+        "MVP_QUALITY": "MVP_QUALITY"
+      }
+    },
+    "NNR": {
+      "source": "NNR",
+      "branch_field": "NNR_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "NNR_FILIAL": "NNR_FILIAL",
+        "NNR_CODIGO": "NNR_CODIGO",
+        "NNR_DESCRI": "NNR_DESCRI"
+      }
+    },
+    "SA2": {
+      "source": "SA2",
+      "branch_field": "A2_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "A2_FILIAL": "A2_FILIAL",
+        "A2_COD": "A2_COD",
+        "A2_LOJA": "A2_LOJA",
+        "A2_NOME": "A2_NOME"
+      }
+    },
+    "SA5": {
+      "source": "SA5",
+      "branch_field": "A5_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "A5_FILIAL": "A5_FILIAL",
+        "A5_PRODUTO": "A5_PRODUTO",
+        "A5_FORNECE": "A5_FORNECE",
+        "A5_LOJA": "A5_LOJA",
+        "MVP_LEAD_DAYS": "MVP_LEAD_DAYS"
+      }
+    },
+    "SG2": {
+      "source": "SG2",
+      "branch_field": "G2_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "G2_FILIAL": "G2_FILIAL",
+        "G2_PRODUTO": "G2_PRODUTO",
+        "G2_OPERAC": "G2_OPERAC",
+        "G2_RECURSO": "G2_RECURSO",
+        "MVP_MIN_PER_UNIT": "MVP_MIN_PER_UNIT",
+        "MVP_SETUP_MIN": "MVP_SETUP_MIN"
+      }
+    },
+    "SD1": {
+      "source": "SD1",
+      "branch_field": "D1_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "D1_FILIAL": "D1_FILIAL",
+        "D1_DOC": "D1_DOC",
+        "D1_ITEM": "D1_ITEM",
+        "D1_COD": "D1_COD",
+        "D1_LOCAL": "D1_LOCAL",
+        "D1_QUANT": "D1_QUANT",
+        "D1_DTDIGIT": "D1_DTDIGIT",
+        "D1_PEDIDO": "D1_PEDIDO",
+        "D1_ITEMPC": "D1_ITEMPC"
+      }
+    },
+    "SD2": {
+      "source": "SD2",
+      "branch_field": "D2_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "D2_FILIAL": "D2_FILIAL",
+        "D2_DOC": "D2_DOC",
+        "D2_ITEM": "D2_ITEM",
+        "D2_COD": "D2_COD",
+        "D2_LOCAL": "D2_LOCAL",
+        "D2_QUANT": "D2_QUANT",
+        "D2_EMISSAO": "D2_EMISSAO",
+        "D2_PEDIDO": "D2_PEDIDO",
+        "D2_ITEMPV": "D2_ITEMPV"
+      }
+    },
+    "SD3": {
+      "source": "SD3",
+      "branch_field": "D3_FILIAL",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "D3_FILIAL": "D3_FILIAL",
+        "D3_DOC": "D3_DOC",
+        "D3_COD": "D3_COD",
+        "D3_LOCAL": "D3_LOCAL",
+        "D3_QUANT": "D3_QUANT",
+        "D3_EMISSAO": "D3_EMISSAO",
+        "D3_TM": "D3_TM",
+        "D3_OP": "D3_OP"
+      }
+    },
+    "MVP_CALENDAR": {
+      "source": "MVP_CALENDAR",
+      "branch_field": "BRANCH",
+      "branch_values": [
+        "0201"
+      ],
+      "deleted_field": "D_E_L_E_T_",
+      "deleted_values": [
+        "*"
+      ],
+      "fields": {
+        "BRANCH": "BRANCH",
+        "DAY": "DAY",
+        "RESOURCE": "RESOURCE",
+        "AVAILABLE_MIN": "AVAILABLE_MIN"
+      }
+    }
+  },
+  "roles": {
+    "warehouses": {
+      "sale": [
+        "01"
+      ],
+      "raw": [
+        "10"
+      ],
+      "intermediate": [
+        "15"
+      ],
+      "excluded": [
+        "98"
+      ]
+    },
+    "product_types": {
+      "finished": [
+        "AC"
+      ],
+      "intermediate": [
+        "IN"
+      ],
+      "raw": [
+        "RM"
+      ]
+    },
+    "states": {
+      "production_open": [
+        "1"
+      ],
+      "sales_open": [
+        "1"
+      ],
+      "purchase_confirmed": [
+        "2"
+      ],
+      "purchase_pending": [
+        "0"
+      ],
+      "closed": [
+        "9"
+      ],
+      "cancelled": [
+        "8"
+      ]
+    },
+    "product_parameters_source": "SBZ",
+    "parameters": {
+      "lead_days": "BZ_PE",
+      "safety": "BZ_EMIN",
+      "lot_multiple": "BZ_LOTE"
+    }
+  },
+  "rules": {
+    "stock_basis": "physical",
+    "commitment_source": "SD4_dated_once",
+    "forecast_consumption": "max_orders_forecast_same_sku_branch_day",
+    "purchase_receipts": "confirmed_only_remaining_qty",
+    "requests_are_receipts": false,
+    "date_format": "YYYYMMDD",
+    "calendar_source": "MVP_CALENDAR",
+    "lot_policy": "round_up_multiple",
+    "unknown_policy": "block_and_report"
+  },
+  "fixture_notes": [
+    "Todos os campos MVP_ são convenções sintéticas, não campos nativos garantidos.",
+    "Tipos e status podem ser customizados por empresa; validar SX3 e regras de negócio na POC.",
+    "O saldo SB2 já inclui movimentos históricos; não reaplicar SD1/SD2/SD3."
+  ]
+}

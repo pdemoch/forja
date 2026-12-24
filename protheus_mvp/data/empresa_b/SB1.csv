@@ -1,0 +1,7 @@
+B1_FILIAL,B1_COD,B1_DESC,B1_TIPO,B1_UM,B1_PE,B1_EMIN,B1_LOTE,B1_LE,B1_MRP,D_E_L_E_T_,R_E_C_N_O_
+"0201","PA-A","Produto acabado A","AC","UN","0","0","1","1","S"," ","1"
+"0201","PA-B","Produto acabado B","AC","UN","0","0","1","1","S"," ","2"
+"0201","PI-BASE","Componente intermediário","IN","UN","0","0","1","1","S"," ","3"
+"0201","MP-RES","Resina","RM","KG","0","0","1","1","S"," ","4"
+"0201","MP-EMB","Embalagem","RM","UN","0","0","1","1","S"," ","5"
+"0201","MP-EXC","Material sem demanda","RM","KG","0","0","1","1","S"," ","6"

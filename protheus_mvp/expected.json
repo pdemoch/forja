@@ -1,0 +1,19 @@
+{
+  "snapshot_date": "2027-01-04",
+  "per_company": {
+    "PA_A_sale_stock": 20,
+    "MP_RES_raw_stock": 100,
+    "PA_A_open_sales": 120,
+    "PA_A_forecast": 100,
+    "PA_A_effective_demand": 120,
+    "PA_A_open_production": 20,
+    "PA_A_net_production": 80,
+    "PA_A_suggested_production_lot": 100,
+    "MP_RES_confirmed_receipt": 50,
+    "PI_BASE_dated_commitment": 40,
+    "MP_EMB_dated_commitment": 20,
+    "PA_A_blocked_stock": 500,
+    "MP_RES_blocked_stock": 900
+  },
+  "scope": "Controles de normalização e cálculo de um SKU acabado. Não é resultado de MRP multinível nem plano finito."
+}

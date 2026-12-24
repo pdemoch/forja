@@ -1,0 +1,222 @@
+{
+  "SB1": {
+    "B1_FILIAL": "TEXT",
+    "B1_COD": "TEXT",
+    "B1_DESC": "TEXT",
+    "B1_TIPO": "TEXT",
+    "B1_UM": "TEXT",
+    "B1_PE": "REAL",
+    "B1_EMIN": "REAL",
+    "B1_LOTE": "REAL",
+    "B1_LE": "REAL",
+    "B1_MRP": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SB2": {
+    "B2_FILIAL": "TEXT",
+    "B2_COD": "TEXT",
+    "B2_LOCAL": "TEXT",
+    "B2_QATU": "REAL",
+    "B2_QEMP": "REAL",
+    "B2_RESERVA": "REAL",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SG1": {
+    "G1_FILIAL": "TEXT",
+    "G1_COD": "TEXT",
+    "G1_COMP": "TEXT",
+    "G1_QUANT": "REAL",
+    "G1_INI": "TEXT",
+    "G1_FIM": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SC2": {
+    "C2_FILIAL": "TEXT",
+    "C2_NUM": "TEXT",
+    "C2_ITEM": "TEXT",
+    "C2_SEQUEN": "TEXT",
+    "C2_PRODUTO": "TEXT",
+    "C2_LOCAL": "TEXT",
+    "C2_QUANT": "REAL",
+    "C2_QUJE": "REAL",
+    "C2_DATPRI": "TEXT",
+    "C2_DATPRF": "TEXT",
+    "MVP_STATUS": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SD4": {
+    "D4_FILIAL": "TEXT",
+    "D4_OP": "TEXT",
+    "D4_COD": "TEXT",
+    "D4_LOCAL": "TEXT",
+    "D4_QUANT": "REAL",
+    "D4_DATA": "TEXT",
+    "MVP_STATUS": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SC7": {
+    "C7_FILIAL": "TEXT",
+    "C7_NUM": "TEXT",
+    "C7_ITEM": "TEXT",
+    "C7_PRODUTO": "TEXT",
+    "C7_LOCAL": "TEXT",
+    "C7_QUANT": "REAL",
+    "C7_QUJE": "REAL",
+    "C7_EMISSAO": "TEXT",
+    "C7_DATPRF": "TEXT",
+    "C7_FORNECE": "TEXT",
+    "C7_LOJA": "TEXT",
+    "MVP_STATUS": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SC1": {
+    "C1_FILIAL": "TEXT",
+    "C1_NUM": "TEXT",
+    "C1_ITEM": "TEXT",
+    "C1_PRODUTO": "TEXT",
+    "C1_LOCAL": "TEXT",
+    "C1_QUANT": "REAL",
+    "C1_QUJE": "REAL",
+    "C1_DATPRF": "TEXT",
+    "MVP_STATUS": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SC5": {
+    "C5_FILIAL": "TEXT",
+    "C5_NUM": "TEXT",
+    "C5_CLIENTE": "TEXT",
+    "C5_LOJACLI": "TEXT",
+    "C5_EMISSAO": "TEXT",
+    "MVP_STATUS": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SC6": {
+    "C6_FILIAL": "TEXT",
+    "C6_NUM": "TEXT",
+    "C6_ITEM": "TEXT",
+    "C6_PRODUTO": "TEXT",
+    "C6_LOCAL": "TEXT",
+    "C6_QTDVEN": "REAL",
+    "C6_QTDENT": "REAL",
+    "C6_ENTREG": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SC4": {
+    "C4_FILIAL": "TEXT",
+    "C4_PRODUTO": "TEXT",
+    "MVP_FORECAST_DATE": "TEXT",
+    "MVP_FORECAST_QTY": "REAL",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SBZ": {
+    "BZ_FILIAL": "TEXT",
+    "BZ_COD": "TEXT",
+    "BZ_PE": "REAL",
+    "BZ_EMIN": "REAL",
+    "BZ_LOTE": "REAL",
+    "BZ_LE": "REAL",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SB8": {
+    "B8_FILIAL": "TEXT",
+    "B8_PRODUTO": "TEXT",
+    "B8_LOCAL": "TEXT",
+    "B8_LOTECTL": "TEXT",
+    "B8_SALDO": "REAL",
+    "B8_DTVALID": "TEXT",
+    "MVP_QUALITY": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "NNR": {
+    "NNR_FILIAL": "TEXT",
+    "NNR_CODIGO": "TEXT",
+    "NNR_DESCRI": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SA2": {
+    "A2_FILIAL": "TEXT",
+    "A2_COD": "TEXT",
+    "A2_LOJA": "TEXT",
+    "A2_NOME": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SA5": {
+    "A5_FILIAL": "TEXT",
+    "A5_PRODUTO": "TEXT",
+    "A5_FORNECE": "TEXT",
+    "A5_LOJA": "TEXT",
+    "MVP_LEAD_DAYS": "REAL",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SG2": {
+    "G2_FILIAL": "TEXT",
+    "G2_PRODUTO": "TEXT",
+    "G2_OPERAC": "TEXT",
+    "G2_RECURSO": "TEXT",
+    "MVP_MIN_PER_UNIT": "REAL",
+    "MVP_SETUP_MIN": "REAL",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SD1": {
+    "D1_FILIAL": "TEXT",
+    "D1_DOC": "TEXT",
+    "D1_ITEM": "TEXT",
+    "D1_COD": "TEXT",
+    "D1_LOCAL": "TEXT",
+    "D1_QUANT": "REAL",
+    "D1_DTDIGIT": "TEXT",
+    "D1_PEDIDO": "TEXT",
+    "D1_ITEMPC": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SD2": {
+    "D2_FILIAL": "TEXT",
+    "D2_DOC": "TEXT",
+    "D2_ITEM": "TEXT",
+    "D2_COD": "TEXT",
+    "D2_LOCAL": "TEXT",
+    "D2_QUANT": "REAL",
+    "D2_EMISSAO": "TEXT",
+    "D2_PEDIDO": "TEXT",
+    "D2_ITEMPV": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "SD3": {
+    "D3_FILIAL": "TEXT",
+    "D3_DOC": "TEXT",
+    "D3_COD": "TEXT",
+    "D3_LOCAL": "TEXT",
+    "D3_QUANT": "REAL",
+    "D3_EMISSAO": "TEXT",
+    "D3_TM": "TEXT",
+    "D3_OP": "TEXT",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  },
+  "MVP_CALENDAR": {
+    "BRANCH": "TEXT",
+    "DAY": "TEXT",
+    "RESOURCE": "TEXT",
+    "AVAILABLE_MIN": "REAL",
+    "D_E_L_E_T_": "TEXT",
+    "R_E_C_N_O_": "INTEGER"
+  }
+}
