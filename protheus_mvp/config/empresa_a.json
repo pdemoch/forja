@@ -490,5 +490,13 @@
   ],
   "planning_schedule": {
     "day_basis": "weekdays"
+  },
+  "history_policy": {
+    "receipt_mode": "positive_fixture_only",
+    "production_receipt_types": [
+      "100"
+    ],
+    "production_nonreceipt_types": [],
+    "min_complete_purchase_samples": 5
   }
 }
