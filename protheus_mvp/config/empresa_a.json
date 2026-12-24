@@ -461,6 +461,15 @@
       "lead_days": "B1_PE",
       "safety": "B1_EMIN",
       "lot_multiple": "B1_LOTE"
+    },
+    "planning_eligibility": {
+      "field": "B1_MRP",
+      "include": [
+        "S"
+      ],
+      "exclude": [
+        "N"
+      ]
     }
   },
   "rules": {
