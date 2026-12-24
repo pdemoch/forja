@@ -146,7 +146,7 @@ def normalize(profile, database):
 
 def _normalize(profile, database):
     require(profile["schema_version"] == 1, "Versão de perfil não suportada")
-    require(profile["source"]["kind"] == "csv_fixture", "Somente fonte sintética local nesta versão")
+    require(profile["source"]["kind"] in ("csv_fixture","mapped_snapshot"), "Fonte não suportada; importe uma cópia mapeada")
     require(profile["rules"] == SUPPORTED_RULES, "Política não suportada nesta versão; não há fallback silencioso")
     snapshot = date.fromisoformat(profile["snapshot_date"])
     require(type(profile["horizon_days"]) is int and 1 <= profile["horizon_days"] <= 365, "Horizonte inválido")

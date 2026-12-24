@@ -77,7 +77,7 @@ def run_pipeline(profile,database,entries=(),local=None):
     def stage(key,fn):
         try:
             value=fn()
-            stages[key]={"status":"calculated","detail":"Etapa concluída na base sintética."}
+            stages[key]={"status":"calculated","detail":"Etapa concluída na cópia de trabalho; regras da instalação precisam ser homologadas."}
             return value
         except EXPECTED as exc:
             stages[key]={"status":"blocked","detail":str(exc)}
