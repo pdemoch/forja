@@ -20,9 +20,10 @@ from history import reconcile
 from order_review import lifecycle, review, LABELS
 from manual import CHAPTERS, REFERENCES, TABLES, catalog
 from oracle import answer
+from process_flow import STEPS, readiness, trace
 
 COMPANIES={"empresa_a":"Indústria Alfa · MTS","empresa_b":"Indústria Beta · MTO"}
-VIEWS={"overview":"Visão geral","purchases":"Compras","production":"Produção","stock":"Estoque","history":"Histórico","settings":"Origem dos dados","complements":"Cadastros FORJA","manual":"Manual","oracle":"Oráculo"}
+VIEWS={"overview":"Visão geral","flow":"Fluxo do processo","purchases":"Compras","production":"Produção","stock":"Estoque","history":"Histórico","settings":"Origem dos dados","complements":"Cadastros FORJA","manual":"Manual","oracle":"Oráculo"}
 SCENARIOS={"confirmed_only":"Somente compras confirmadas","new_purchases_only":"Novas compras (hipótese)","negotiation_only":"Negociação (hipótese)","negotiation_and_residual_new":"Negociação + compras (hipótese)"}
 STATUS={"passes_fixed_date_screen":"Passou na triagem","blocked":"Bloqueada","outside_horizon":"Fora do horizonte",
         "production_open":"Liberada / aberta","production_planned":"Planejada sem explosão","purchase_confirmed":"Compra confirmada",
@@ -48,7 +49,7 @@ def load_company(company,entries=()):
         analysis=evaluate(snapshot,profile["planning_schedule"]["day_basis"],routes,calendar)
         historical=reconcile(profile,path,snapshot)
         orders=review(snapshot,analysis["original_plan"],lifecycle(profile,path),analysis["screens"]["confirmed_only"])
-    return {"profile":profile,"snapshot":snapshot,"analysis":analysis,"history":historical,"orders":orders,"resources":resources,"base_calendar":base_calendar,"calendar":calendar,"base_forecast":base_forecast,"forecast":forecast,"complements":active}
+    return {"profile":profile,"snapshot":snapshot,"analysis":analysis,"history":historical,"orders":orders,"resources":resources,"routes":routes,"base_calendar":base_calendar,"calendar":calendar,"base_forecast":base_forecast,"forecast":forecast,"complements":active}
 
 def esc(x):
     return html.escape(str(x),quote=True)
@@ -154,7 +155,9 @@ def render(data,company,view,scenario,sku,question="",token="",audit=(),message=
     original=a["original_plan"]
     plan=a["scenario_plan"] if scenario in ("negotiation_only","negotiation_and_residual_new") else original
     products=s["data"]["products"]
-    if view=="complements":
+    if view=="flow":
+        body=flow_page(data,company,scenario,sku)
+    elif view=="complements":
         body=complement_page(data,company,scenario,sku,token,audit,message)
     elif view=="manual":
         body=section("Comece aqui","".join(chapter_html(k) for k in CHAPTERS),"Manual da demonstração, com referências oficiais e limites da integração.")
@@ -187,6 +190,7 @@ def render(data,company,view,scenario,sku,question="",token="",audit=(),message=
         body+=section("Carteira de compras · exceções individuais",table(["Pedido","SKU","Status","Saldo ativo","Entrega","Ação isolada","Data alvo"],[(r["id"],r["sku"],STATUS.get(r["status"],r["status"]),r["remaining"] if r["status"] not in ("closed","cancelled") else 0,dt(r["due"]),LABELS.get(r["action"],r["action"]),dt(r["suggested_due"])) for r in data["orders"] if r["kind"]=="purchase"]),"Não combinar com a negociação integrada sem recálculo. Postergação e encerramento requerem aprovação.")
     elif view=="production":
         body=section("Quais ordens podem começar?",order_bars(selected),"Verificação de materiais e tempo de máquina, não liberação real.")
+        body+=section("Da ordem até os materiais",'<p><a href="'+esc(query(company,"flow",scenario,sku))+'">Ver o caminho de cada OP, os componentes e a origem dos dados</a></p>',"Confira como a FORJA calculou os materiais antes de tomar uma decisão.")
         body+=section("Ordens de produção · verificação do cenário",table(["OP","Produto","Quantidade","Início","Fim","Situação","Motivo"],
             [(r["id"],r["sku"],r["quantity"],dt(r["start"]),dt(r["finish"]),STATUS.get(r["status"],r["status"]),reasons(r)) for r in selected["orders"]]),"Ordens existentes, planejadas e propostas. Passar na triagem não equivale a liberação real da fábrica.")
         body+=section("Tempo de máquina necessário",capacity_bars(selected),"Tempo desejado inclui ordens bloqueadas. Alocação inclui apenas ordens aprovadas na simulação.")
@@ -233,6 +237,33 @@ CSS="""*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#
 
 CSS += """h3{font-size:15px;margin:16px 0 8px}a{color:#e9c78d}.chapter{padding:12px 0;border-bottom:1px solid #363b30}.chapter p{max-width:85ch;line-height:1.7}.examples{display:flex;gap:8px;flex-wrap:wrap}.pill{border:1px solid #5a604f;padding:8px 12px;border-radius:6px;text-decoration:none}input[name=question]{background:#24291f;color:#f0efe8;border:1px solid #474c40;border-radius:6px;padding:10px;min-width:260px;font:inherit}.bars{max-width:950px;margin-bottom:18px}.barlabel{display:flex;justify-content:space-between;gap:12px;margin-top:10px}.track{height:16px;background:#33392e;border-radius:3px;overflow:hidden}.fill{height:100%;min-width:0}.fill.good{background:#83a995}.fill.risk{background:#dc8c7b}.fill.neutral{background:#cba46a}"""
 
+def flow_page(data,company,scenario,sku):
+    snap=data["snapshot"]
+    state=readiness(data)
+    labels={"ok":"Dados do teste disponíveis","limitado":"Funciona com limites","pendente":"Falta informação"}
+    guide='<div class="process">'
+    for i,(key,title,owner,inputs,source,stop) in enumerate(STEPS,1):
+        status,detail=state[key]
+        guide+='<article class="step"><div class="stepnum">'+str(i)+'</div><div><small>'+esc(owner)+'</small><h3>'+esc(title)+'</h3><p>'+esc(inputs)+'</p><p class="muted"><b>Origem:</b> '+esc(source)+'</p><p><b>Se faltar:</b> '+esc(stop)+'</p><p class="flow-'+status+'"><b>'+esc(labels[status])+':</b> '+esc(detail)+'</p></div></article>'
+    guide+='</div>'
+    body=section("Antes de rodar o planejamento",guide,"Siga a sequência abaixo. Os estados são da base fictícia, não homologação do ERP real.")
+    if snap["planning_strategy"]=="MTS":
+        summary="PCP define as OPs dos próximos 90 dias → FORJA lê a carteira → separa OPs sem explosão das já empenhadas → calcula a falta de componentes → Compras negocia e compra → PCP verifica materiais e capacidade → produção aponta o realizado."
+    else:
+        summary="Comercial registra pedidos → FORJA desconta estoque e OPs existentes → calcula o que produzir → calcula os componentes → Compras negocia e compra → PCP verifica materiais e capacidade → produção aponta o realizado."
+    body=section("Como a empresa trabalha","<p>"+esc(summary)+"</p>"+'<p><a href="'+esc(query(company,"manual",scenario,sku))+'">Manual do processo</a> · <a href="'+esc(query(company,"settings",scenario,sku))+'">Campos e origens</a></p>',"Esta é a estratégia escolhida para a demonstração.")+body
+    body+=section("Onde cada produto é fabricado",table(["Produto","Operação","Recurso","Minutos por unidade","Preparação (min)","Origem"],[(k,r["operation"],r["resource"],r["minutes_per_unit"],r["setup_minutes"],"SG2 · base fictícia") for k,r in sorted(data["routes"].items())]),"Uma operação por produto no motor atual. Protheus permite linhas e roteiros alternativos; esses campos ainda não são lidos. Cadastro de roteiro na FORJA e programação multioperações seguem pendentes.")
+    blocks=""
+    origins={"existing":"OP liberada / SC2","planned":"OP mestre sem explosão / SC2","proposed":"Nova sugestão da FORJA"}
+    for r in trace(data,scenario):
+        rows=table(["Material","Quando precisa","Quantidade","Unidade","Como foi calculado"],[(x["sku"],dt(x["date"]),x["quantity"],x["unit"],x["source"]) for x in r["materials"]])
+        blocks+='<details class="optrace"><summary>'+esc(r["id"]+" · "+r["sku"]+" · "+fmt(r["quantity"])+" · "+STATUS.get(r["status"],r["status"]))+'</summary><p>'+esc(origins.get(r["origin"],r["origin"]))+'</p><p>'+esc("Início "+dt(r["start"])+" → fim "+dt(r["finish"])+" · recurso "+(r["resource"] or "não informado"))+'</p><p>'+esc(reasons(r))+'</p>'+rows+'</details>'
+    body+=section("Acompanhe cada OP até seus materiais",blocks or "<p>Nenhuma ordem no cenário.</p>","Abra a ordem para conferir os componentes diretos. OPs intermediárias sugeridas aparecem separadamente; não é um vínculo exclusivo pai-filho para componentes compartilhados. As datas são necessidades teóricas do cenário, não apontamentos.")
+    body+=section("O que falta para conectar uma fábrica real","<ul><li>Conector e dicionário SX3/SX6 validados, filial e compartilhamento.</li><li>Regras de OP prevista, empenho previsto/firme, saldo e unidade base de estrutura.</li><li>Roteiros reais, recursos alternativos, calendário e tempos por operação.</li><li>Confirmações e bloqueios de compras, lotes e qualidade, atualização de dados e aprovação humana.</li></ul>","Nenhuma instalação real homologada. Não confundir cenário calculado com pronto para produção.")
+    return body
+
+CSS_FLOW=""".process{display:grid;gap:10px}.step{display:grid;grid-template-columns:36px 1fr;gap:12px;border:1px solid #363b30;padding:14px;border-radius:8px}.stepnum{display:grid;place-items:center;background:#30291c;color:#e8c58c;border:1px solid #79613c;height:34px;border-radius:7px;font-weight:bold}.step h3{margin:3px 0}.step p{margin:6px 0}.step small{color:#b1b7a9}.flow-ok{color:#9dc5ac}.flow-limitado{color:#e8c58c}.flow-pendente{color:#efa28d}.optrace{padding:12px;border:1px solid #363b30;border-radius:6px;margin:8px 0}.optrace summary{cursor:pointer;font-weight:600}"""
+
 def complement_page(data,company,scenario,sku,token,audit,message):
     snap=data["snapshot"]
     first,last=snap["snapshot_date"],snap["horizon_end"]
@@ -258,6 +289,8 @@ def complement_page(data,company,scenario,sku,token,audit,message):
     return body
 
 CSS += """input[type=date],input[type=number],input[name=reason]{background:#24291f;color:#f0efe8;border:1px solid #474c40;border-radius:6px;padding:10px;font:inherit}button.secondary{background:#34392f;color:#e8e7df}"""
+
+CSS += CSS_FLOW
 
 def handler(datasets,store=None):
     token=secrets.token_urlsafe(32) if store else ""

@@ -1,0 +1,5 @@
+# Fluxo de implantação e execução
+
+A tela Fluxo do processo mostra 13 etapas, responsáveis, dados necessários, origem, consequência da ausência e evidência do fixture. Exibe recursos associados a produtos e detalha os componentes diretos por OP, separando empenho SD4 de explosão virtual SG1 e proposta FORJA. O cenário MTS preserva a carteira do PCP; MTO parte dos pedidos. Não constitui homologação da instalação real nem diagnóstico automático de fontes ausentes. Se normalização bloquear, o servidor ainda pode não iniciar: tela de diagnóstico independente pendente. As etapas marcadas como disponíveis indicam apenas cálculo concluído no fixture.
+
+Fontes oficiais e explicações compartilhadas pelo manual e Oráculo. Roteiro alternativo, múltiplas operações, cadastro local de roteiros, integração de calendários nativos, quantidade base de estrutura, empenhos previstos, conector e atualização contínua ainda pendentes. Não confundir a sequência de implantação com funcionalidade já implementada. Quatro testes adicionais aguardam execução local.

@@ -15,6 +15,10 @@ def answer(data,scenario,sku,question):
     named=[k for k in products if clean(k) in q]
     if named:
         sku=named[0]
+    if any(k in q for k in ("linha de producao","roteiro","recurso alternativo","g2_linhapr","g2_t linha","g2_tplinha","g2_rotalt")):
+        return "Onde o produto é fabricado?",["{}: recurso {}, operação {}.".format(k,r["resource"],r["operation"]) for k,r in sorted(data.get("routes",{}).items()) if not named or k==sku],"linhas"
+    if any(k in q for k in ("fluxo","passo a passo","como rodar","pre-requisito")):
+        return "Qual é o caminho do planejamento?",["Abra Fluxo do processo para conferir as etapas e as pendências."],"fluxo"
     if any(k in q for k in ("calendario","cadastro complementar","preencher","feriado","manutencao")):
         return "Como preencher o que falta?",["{} registros locais ativos no horizonte.".format(len(data.get("complements",[])))],"cadastros"
     if any(k in q for k in ("standard","padrao","extern","obrigator","campo","origem","protheus","sx3","configur")):
