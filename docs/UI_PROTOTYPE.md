@@ -1,0 +1,6 @@
+# Interface experimental da Grande Forja
+A página raiz é servida pelo FastAPI no mesmo processo. A interface usa HTML/CSS/JS sem build como decisão provisória para validar a jornada local; React/TypeScript continua sendo o alvo do Master Plan. Sem imagens externas, sem credenciais no código, sem localStorage; os tokens ficam na memória da página. A criação retorna o token uma vez: guardar localmente e retomar usando ID/token. A UI usa as operações existentes e novos endpoints de listagem segregados. Não há autenticação multiusuário nem interface de integração real. Não expor fora de localhost.
+
+Execute o comando uvicorn documentado em IMPLEMENTATION_STATUS.md e abra http://127.0.0.1:8000/. A partir do token administrativo, crie uma oficina, descubra e aprove catálogo, proponha, valide, aprove e publique uma versão. Execute os três cenários e consulte a Torre de Vigia. Desconecte e reconecte com ID/token para recuperar versões e histórico. Teste outra oficina e confirme que não compartilha registros.
+
+Testes HTTP adicionados; execução local e verificação visual/Playwright, acessibilidade e Impeccable permanecem pendentes. Animação leve vinculada a requisições reais, não a porcentagem fictícia.

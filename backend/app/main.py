@@ -12,6 +12,8 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 CAPABILITY = {
@@ -132,6 +134,31 @@ def create_app(db_path=None, admin_token=None):
         if extra is not None:
             conn.execute("UPDATE versions SET validation=? WHERE id=?", (json.dumps(extra), version_id))
         return {"version_id": version_id, "status": new}
+
+    web = Path(__file__).resolve().parent / "web"
+    app.mount("/assets", StaticFiles(directory=web), name="assets")
+
+    @app.get("/", include_in_schema=False)
+    def home():
+        return FileResponse(web / "index.html", headers={
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+            "X-Content-Type-Options": "nosniff",
+        })
+
+    @app.get("/api/v1/workspaces/{workspace_id}/versions")
+    def list_versions(workspace_id: str, value: str = Depends(bearer)):
+        with db() as conn:
+            authorize(conn, workspace_id, value)
+            rows = conn.execute("SELECT id,spec,status,validation,approved_at FROM versions WHERE workspace_id=? ORDER BY rowid DESC LIMIT 100", (workspace_id,)).fetchall()
+            return [{**dict(r), "spec": json.loads(r["spec"]), "validation": json.loads(r["validation"]) if r["validation"] else None} for r in rows]
+
+    @app.get("/api/v1/workspaces/{workspace_id}/executions")
+    def list_executions(workspace_id: str, value: str = Depends(bearer)):
+        with db() as conn:
+            authorize(conn, workspace_id, value)
+            rows = conn.execute("SELECT * FROM executions WHERE workspace_id=? ORDER BY created_at DESC LIMIT 100", (workspace_id,)).fetchall()
+            return [{**dict(r), "result": json.loads(r["result"]), "tokens": 0} for r in rows]
 
     @app.get("/health")
     def health():
