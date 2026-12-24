@@ -33,3 +33,8 @@ Bancada local opcional: python -B decision_center.py (http://127.0.0.1:8501, Ctr
 Desenvolver e testar integralmente o MVP com dados sintéticos antes da apresentação. Meta: instalar o produto já funcional, configurar conexão autorizada, perfil/dicionário, políticas e cadastros complementares, validar extração e iniciar análises sem programar novos motores durante a POC. Não significa compatibilidade automática com qualquer customização nem dispensa homologação do cliente. Dados desconhecidos bloqueiam o cálculo afetado; a ferramenta informa o que falta. A POC prova aderência e benefícios reais com evidência, não é fase para inventar regras fundamentais. Sem escrita ERP, sem segredos ou dados reais no Git.
 
 Entrega: planilha por tabela e fonte FORJA, justificativa por campo, chaves/cardinalidade, fluxos técnicos e executivos, critérios de aceite; apresentação CEO/COO/CFO/CTO com demonstração funcional e antes/depois fictício claramente identificado.
+
+## Entregas em validação local após a referência de 208 testes
+- [LOT_INVENTORY.md](protheus_mvp/LOT_INVENTORY.md): FEFO, lotes e qualidade no MRP/triagem, variantes Alfa/Beta. Demos: python -B lot_demo.py empresa_a e empresa_b.
+- [SUPPLIER_PORTFOLIO.md](protheus_mvp/SUPPLIER_PORTFOLIO.md): quatro bancos integrados adicionais com novos SKUs, comparação limitada de fornecedores. Demo: python -B industrial_integrated.py all.
+- 228 testes previstos no conjunto, ainda não confirmados. A seção de estado acima descreve a última evidência confirmada, não a totalidade dos módulos publicados. Sem mudança de frontend.

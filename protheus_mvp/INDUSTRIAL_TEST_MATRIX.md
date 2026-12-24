@@ -21,3 +21,6 @@ Critérios: conservação física por SKU/unidade/lote; não consumir bloqueado 
 
 ## Nova fatia — controle de lote integrado
 LOT_INVENTORY.md: duas variantes integradas Alfa/Beta (quarentena, validade curta, shelf residual por SKU, SB2/SB8 reconciliados, FEFO no MRP/triagem, validade de PC e referência monetária de vencimento). Testes previstos, ainda não confirmados. Gama/Delta/Epsilon/Zeta continuam estudos isolados; genealogia, política por cliente, retirada por lote e otimização global pendentes.
+
+## Nova fatia — bancos e seleção de fornecedores
+industrial_integrated.py cria Gama/Delta/Epsilon/Zeta como bancos completos sintéticos derivados dos templates Alfa/Beta, 8 produtos cada e novos fluxos. supplier_portfolio recalcula candidatos e compara custo de novas compras, atraso, OPs bloqueadas e expiração. Testes ainda pendentes; não declarar cobertura setorial universal. Os 12 estudos isolados permanecem. Prioridade de integração seguinte: restrições por pedido, perdas/rendimento, margem/caixa por alternativa e escala.
