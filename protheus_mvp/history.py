@@ -104,6 +104,8 @@ def reconcile(profile,database,snapshot):
             key=("manufacture",str(r["D3_OP"] or "").strip())
             add(key,doc,("SD3",doc,sku,key[1]),sku,text(r["D3_LOCAL"],"Armazém"),
                 qty(r["D3_QUANT"],"Apontamento SD3"),day(r["D3_EMISSAO"],"Data SD3").isoformat(),tm not in included)
+        from procurement import request_history
+        sc_cycle=request_history(profile,reader,snapshot)
     rows=[]
     for r in records:
         key=(r["kind"],r["id"])
@@ -159,7 +161,7 @@ def reconcile(profile,database,snapshot):
                                if kind=="purchase" and len(leads)>=minimum and configured is not None else "insufficient_evidence"})
     return {"company_id":snapshot["company_id"],"cutoff_exclusive":cutoff,"day_basis":basis,"orders":rows,
             "indicators":indicators,"unlinked_or_future_movements":global_issues,"audit":reader.audit,
-            "minimum_complete_purchase_samples":minimum}
+            "minimum_complete_purchase_samples":minimum,"purchase_cycle":sc_cycle}
 
 def show(r):
     print("FORJA | HISTÓRICO OPERACIONAL — reconciliação de movimentos")

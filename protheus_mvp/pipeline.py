@@ -44,6 +44,10 @@ def requirements(profile):
         "SD1":{"D1_DOC","D1_ITEM","D1_COD","D1_LOCAL","D1_QUANT","D1_DTDIGIT","D1_PEDIDO","D1_ITEMPC"},
         "SD3":{"D3_DOC","D3_COD","D3_LOCAL","D3_QUANT","D3_EMISSAO","D3_TM","D3_OP"},
     })
+    if profile.get("purchase_cycle_history"):
+        from procurement import HISTORY_SC1,HISTORY_SC7
+        result["SC1"].update(HISTORY_SC1)
+        result["SC7"].update(HISTORY_SC7)
     return result
 
 def inspect_sources(profile,database):

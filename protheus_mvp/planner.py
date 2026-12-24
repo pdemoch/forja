@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_CEILING
 
 from normalizer import ROOT, ConfigurationError, load_profile, normalize, require
+from procurement import lot_quantity, dates_for_purchase
 
 ZERO = Decimal(0)
 ONE_DAY = timedelta(days=1)
@@ -133,7 +134,7 @@ def plan(snapshot, basis):
                 continue
             need = safety-balance
             lot = item["lot_multiple"]
-            amount = (need/lot).to_integral_value(rounding=ROUND_CEILING)*lot
+            amount = lot_quantity(need,item)
             receipt = previous_workday(d,basis)
             release = move_workdays(receipt,-item["lead_days"],basis)
             effective_receipt = max(first,receipt)
@@ -150,6 +151,13 @@ def plan(snapshot, basis):
                 "earliest_receipt_if_started_now":earliest_receipt.isoformat(),
                 "sources":list(events),"capacity_verified":False,
             }
+            proposal.update(minimum_lot=item.get("minimum_lot"),lot_multiple=lot,lot_excess=amount-need,
+                            lead_days=item["lead_days"],parameter_source=item.get("lot_policy_source","Cadastro agregado legado; mínimo não informado"))
+            if mode=="purchase":
+                cycle=dates_for_purchase(item,receipt,earliest_start,basis,move_workdays)
+                proposal["purchase_cycle"]=cycle
+                if cycle is not None:
+                    require(cycle["request_date"]==release.isoformat() and cycle["earliest_receipt"]==earliest_receipt.isoformat(),"Prazo de compra inconsistente")
             if release < first:
                 alerts.append({"type":"release_past_due","sku":sku,"date":release.isoformat(),"ref":proposal["id"]})
             proposals.append(proposal)
@@ -206,7 +214,7 @@ def plan(snapshot, basis):
             "limitations":["Capacidade infinita; sem sequenciamento ou confirmação de materiais.",
                            "Recebimentos hipotéticos podem exigir datas de início já vencidas.",
                            "Dias úteis significam segunda a sexta, sem feriados ou calendário real.",
-                           "Sem validade de lotes, conversões de unidade, perdas, fornecedor ou confirmação de prazo."]}
+                           "Sem validade de lotes, conversões de unidade ou perdas; fornecedor selecionado e prazo segmentado apenas com política explícita, sem confirmação real."]}
 
 def show_report(result):
     print("FORJA | MPS/MRP — necessidades teóricas, não plano viável")
