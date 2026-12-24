@@ -83,15 +83,15 @@ def evaluate_materials(snapshot,basis):
                                  for sku in sorted(old.keys()|new.keys())]
     return r
 
-def evaluate_capacity(snapshot,r,routes,calendar):
+def evaluate_capacity(snapshot,r,routes,calendar,shift_windows=None):
     """Return screens separately. Never fabricate capacity for missing data."""
     original,recalculated=r["original_plan"],r["scenario_plan"]
     altered=r["scenario_snapshot"]
     return {
-        "confirmed_only":screen(snapshot,original,routes,calendar,False),
-        "new_purchases_only":screen(snapshot,original,routes,calendar,True),
-        "negotiation_only":screen(altered,recalculated,routes,calendar,False),
-        "negotiation_and_residual_new":screen(altered,recalculated,routes,calendar,True),
+        "confirmed_only":screen(snapshot,original,routes,calendar,False,shift_windows=shift_windows),
+        "new_purchases_only":screen(snapshot,original,routes,calendar,True,shift_windows=shift_windows),
+        "negotiation_only":screen(altered,recalculated,routes,calendar,False,shift_windows=shift_windows),
+        "negotiation_and_residual_new":screen(altered,recalculated,routes,calendar,True,shift_windows=shift_windows),
     }
 
 def evaluate(snapshot,basis,routes,calendar):

@@ -1,0 +1,2072 @@
+[
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-04",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-04",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-05",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-05",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-06",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-06",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-07",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-07",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-08",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-08",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-09",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-09",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-10",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-10",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-11",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-11",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-12",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-12",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-13",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-13",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-14",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-14",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-15",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-15",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-16",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-16",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-17",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-17",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-18",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-18",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-19",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-19",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-20",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-20",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-21",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-21",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-22",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-22",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-23",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-23",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-24",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-24",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-25",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-25",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-26",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-26",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-27",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-27",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-28",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-28",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-29",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-29",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-30",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-30",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-01-31",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-01-31",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-01",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-01",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-02",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-02",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-03",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-03",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-04",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-04",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-05",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-05",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-06",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-06",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-07",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-07",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-08",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-08",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-09",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-09",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-10",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-10",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-11",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-11",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-12",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-12",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-13",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-13",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-14",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-14",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-15",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-15",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-16",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-16",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-17",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-17",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-18",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-18",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-19",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-19",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-20",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-20",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-21",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-21",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-22",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-22",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-23",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-23",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-24",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-24",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-25",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-25",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-26",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-26",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-27",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-27",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-02-28",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-02-28",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-01",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-01",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-02",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-02",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-03",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-03",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-04",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-04",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-05",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-05",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-06",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-06",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-07",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-07",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-08",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-08",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-09",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-09",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-10",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-10",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-11",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-11",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-12",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-12",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-13",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-13",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-14",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-14",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-15",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-15",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-16",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-16",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-17",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-17",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-18",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-18",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-19",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-19",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-20",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-20",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-21",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-21",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-22",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-22",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-23",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-23",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-24",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-24",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-25",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-25",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-26",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-26",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-27",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-27",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-28",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-28",
+    "intervals": []
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-29",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-29",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-30",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-30",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-03-31",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-03-31",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-04-01",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-04-01",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-04-02",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-04-02",
+    "intervals": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  {
+    "resource": "LINHA01",
+    "date": "2027-04-03",
+    "intervals": []
+  },
+  {
+    "resource": "MISTURA01",
+    "date": "2027-04-03",
+    "intervals": []
+  }
+]

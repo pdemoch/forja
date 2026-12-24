@@ -18,7 +18,8 @@ from normalizer import (
 )
 from planner import plan
 from routing import allocate, preferred_targets, validate_route
-from route_sources import from_rows, routing_fields, routing_mode
+from route_sources import from_rows, routing_fields, routing_mode, operations
+import hourly
 
 ZERO = Decimal(0)
 ONE = timedelta(days=1)
@@ -52,13 +53,18 @@ def read_capacity(profile,database,snapshot):
     """Read fixture routes and calendar; callers may use independent readers."""
     return read_routes(profile,database,snapshot),read_calendar(profile,database)
 
-def screen(snapshot, planning, routes, calendar, include_proposed_purchases=False):
+def screen(snapshot, planning, routes, calendar, include_proposed_purchases=False, shift_windows=None):
     require(type(include_proposed_purchases) is bool,"Cenário de compras inválido")
     require(planning["company_id"]==snapshot["company_id"] and planning["profile_hash"]==snapshot["profile_hash"] and
             planning["snapshot_date"]==snapshot["snapshot_date"] and planning["horizon_end"]==snapshot["horizon_end"],
             "Plano e snapshot incompatíveis")
     first,last = date.fromisoformat(snapshot["snapshot_date"]),date.fromisoformat(snapshot["horizon_end"])
     first_s,last_s = first.isoformat(),last.isoformat()
+    hourly_mode=shift_windows is not None
+    windows={}
+    booked=defaultdict(list)
+    if hourly_mode:
+        windows,calendar=hourly.prepare(shift_windows,calendar,routes,first_s,last_s)
     days = [(first+timedelta(days=i)).isoformat() for i in range((last-first).days+1)]
     data = snapshot["data"]
     require(planning.get("conditional_receipts",[])==data.get("conditional_receipts",[]),"Hipóteses de recebimento incompatíveis")
@@ -145,6 +151,15 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
         route = routes.get(job["sku"])
         if not route:
             continue
+        if hourly_mode:
+            # Desired load on the first preferred resource/start date only;
+            # actual allocated load is separately reported by resource/day.
+            for op in operations(route):
+                alt=op["alternatives"][0]
+                key=(alt["resource"],job["start"])
+                if key in calendar:
+                    target_load[key]+=Decimal(hourly.duration(alt,job["quantity"]))
+            continue
         if "operations" in route:
             for res,when,minutes in preferred_targets(route,job["quantity"],job["start"],job["finish"]):
                 if (res,when) in calendar:
@@ -181,6 +196,9 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             assignments=[]
             if not route:
                 reasons.append({"type":"missing_route"})
+            elif hourly_mode:
+                assignments,errors=hourly.allocate(route,job["quantity"],d,min(job["finish"],(last+ONE).isoformat()),windows,booked)
+                reasons.extend(errors)
             elif "operations" in route:
                 assignments,errors=allocate(route,job["quantity"],d,min(job["finish"],(last+ONE).isoformat()),calendar,used)
                 reasons.extend(errors)
@@ -201,14 +219,16 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                 continue
             for sku,amount in required.items():
                 stock[sku] -= amount
-            if "operations" in route:
+            if hourly_mode:
+                hourly.reserve(assignments,booked,used)
+            elif "operations" in route:
                 for op in assignments:
                     used[op["resource"],op["date"]]+=op["minutes"]
             else:
                 used[key] += load
             if job["finish"]<=last_s:
                 supply[job["finish"]].append((job["sku"],job["quantity"],job["id"]))
-            if "operations" in route:
+            if hourly_mode or "operations" in route:
                 results[job["id"]]={"status":"passes_fixed_date_screen","reasons":[],"resource":assignments[0]["resource"],"load_minutes":sum((op["minutes"] for op in assignments),ZERO),"operations":assignments}
             else:
                 results[job["id"]] = {"status":"passes_fixed_date_screen","reasons":[],
@@ -222,8 +242,9 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             "orders":[{**{k:v for k,v in job.items() if k not in ("materials","priority","unsupported_commitment_dates")},**results[key]}
                       for key,job in sorted(jobs.items())],
             "purchase_scenario":purchase_scenario,"conditional_receipts":list(data.get("conditional_receipts",[])),"capacity":capacity,"inventory":inventory,
+            **({"timing_mode":"hourly","shift_source":"explicit_dated_windows"} if hourly_mode else {}),
             "limitations":["Triagem de datas fixas: não reprograma OPs bloqueadas.",
-                           "Roteiro simples: carga no início. Roteiro canônico múltiplo: uma operação por dia, alternativas autorizadas, sem sequência intradiária.",
+                           "Horários explícitos; operação indivisível, sem atravessar pausa ou meia-noite; minutos arredondados para cima. Carga alvo ilustrativa no dia inicial; entrada de produto apenas na data alvo." if hourly_mode else "Roteiro simples: carga no início. Roteiro canônico múltiplo: uma operação por dia, alternativas autorizadas, sem sequência intradiária.",
                            "Recebimentos no início do dia, atendimento comercial antes da fabricação; OP existente tem prioridade.",
                            "OP existente só recebe saldo se passar na triagem e os empenhos restantes estiverem no dia de início.",
                            "Compras propostas no cenário condicional não são pedidos ou entregas confirmadas.",
