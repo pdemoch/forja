@@ -17,6 +17,7 @@ from normalizer import (
     qty, require, text,
 )
 from planner import plan
+from routing import allocate, preferred_targets, validate_route
 
 ZERO = Decimal(0)
 ONE = timedelta(days=1)
@@ -130,12 +131,20 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                       "finish":p["receipt_date"],"priority":2,"origin":"proposed",
                       "materials":by_parent[p["id"]],"unsupported_commitment_dates":False})
     # All target loads are shown, even when materials later block an order.
+    for route in routes.values():
+        if "operations" in route:
+            validate_route(route)
     target_load = defaultdict(lambda:ZERO)
     for job in jobs.values():
         if not first_s<=job["start"]<=last_s:
             continue
         route = routes.get(job["sku"])
         if not route:
+            continue
+        if "operations" in route:
+            for res,when,minutes in preferred_targets(route,job["quantity"],job["start"],job["finish"]):
+                if (res,when) in calendar:
+                    target_load[res,when]+=minutes
             continue
         key = (route["resource"],job["start"])
         if key not in calendar:
@@ -165,8 +174,12 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             for sku,amount in job["materials"]:
                 required[sku] += amount
             reasons = []
+            assignments=[]
             if not route:
                 reasons.append({"type":"missing_route"})
+            elif "operations" in route:
+                assignments,errors=allocate(route,job["quantity"],d,min(job["finish"],(last+ONE).isoformat()),calendar,used)
+                reasons.extend(errors)
             else:
                 key = (route["resource"],d)
                 load = route["setup_minutes"] + route["minutes_per_unit"]*job["quantity"]
@@ -184,11 +197,18 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                 continue
             for sku,amount in required.items():
                 stock[sku] -= amount
-            used[key] += load
+            if "operations" in route:
+                for op in assignments:
+                    used[op["resource"],op["date"]]+=op["minutes"]
+            else:
+                used[key] += load
             if job["finish"]<=last_s:
                 supply[job["finish"]].append((job["sku"],job["quantity"],job["id"]))
-            results[job["id"]] = {"status":"passes_fixed_date_screen","reasons":[],
-                                  "resource":route["resource"],"load_minutes":load}
+            if "operations" in route:
+                results[job["id"]]={"status":"passes_fixed_date_screen","reasons":[],"resource":assignments[0]["resource"],"load_minutes":sum((op["minutes"] for op in assignments),ZERO),"operations":assignments}
+            else:
+                results[job["id"]] = {"status":"passes_fixed_date_screen","reasons":[],
+                                      "resource":route["resource"],"load_minutes":load}
         inventory.append({"date":d,"stock":dict(stock),"commercial_backlog":dict(backlog)})
     capacity = [{"resource":res,"date":d,"available_minutes":available,
                  "target_minutes":target_load[res,d],"allocated_minutes":used[res,d],
@@ -199,7 +219,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                       for key,job in sorted(jobs.items())],
             "purchase_scenario":purchase_scenario,"conditional_receipts":list(data.get("conditional_receipts",[])),"capacity":capacity,"inventory":inventory,
             "limitations":["Triagem de datas fixas: não reprograma OPs bloqueadas.",
-                           "Uma operação por produto, carga integral e setup no dia de início; sem sequenciamento intradiário.",
+                           "Roteiro simples: carga no início. Roteiro canônico múltiplo: uma operação por dia, alternativas autorizadas, sem sequência intradiária.",
                            "Recebimentos no início do dia, atendimento comercial antes da fabricação; OP existente tem prioridade.",
                            "OP existente só recebe saldo se passar na triagem e os empenhos restantes estiverem no dia de início.",
                            "Compras propostas no cenário condicional não são pedidos ou entregas confirmadas.",

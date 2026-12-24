@@ -38,3 +38,8 @@ Para cada recomendação apresentar SKU/material, unidade, quantidade, datas de 
 
 ## Estado e limites
 A base sintética não é o motor de planejamento; não há POC concluída. Não foram coletados dados reais nem inventário atual do Ollama. Os parâmetros de produção, demanda e compras são hipóteses de teste, não regras universais. O cliente configura os parâmetros na implantação.
+
+## Contrato de implantação universal (meta de produto)
+- Não exigir que o cliente invente os requisitos. Entregar matriz de campos, chaves, regras, responsáveis e critérios de aceite por módulo. Homologar release, SX2/SX3/SX6, unidades, compartilhamento e processos efetivos; campos MVP_* são exclusivamente sintéticos. Não exigir customização quando houver dado nativo equivalente.
+- Ler ERP exclusivamente; cadastros próprios quando a informação não estiver disponível e for permitida pelo contrato. Distinguir ausência de dado de zero real. Fonte ERP, FORJA ou derivada, com precedência explícita e auditoria.
+- Roteiro canônico ordenado por produto/versão, operações, recursos autorizados, tempos normalizados e calendário, sem vincular o motor a códigos físicos. Primeira fatia: ROUTING.md; adaptadores, regras de linha, UI e calendário de turnos ainda pendentes.
