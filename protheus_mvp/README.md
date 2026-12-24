@@ -1,6 +1,6 @@
-# FORJA Protheus — Base sintética inicial
+# FORJA Protheus — Bases e motores sintéticos
 
-Planejamento industrial exclusivo Protheus. Esta é a base sintética inicial da FORJA. Não contém dados reais, credenciais, POC ou motor MRP.
+Planejamento industrial exclusivo Protheus. Este diretório contém bases, motores e testes do MVP. Não contém dados reais, credenciais ou POC homologada. A descrição dos controles abaixo refere-se às fixtures originais de 30 dias; strategy/ amplia para 90 dias. Consulte ../FORJA_SPECS.md e ../FORJA_MASTER_PLAN.md para o estado corrente.
 
 ## Como executar
 
@@ -15,7 +15,7 @@ Gera dois bancos SQLite isolados e não sobrescreve arquivos existentes. CSVs s�
 
 ## Configuração por empresa
 
-O JSON em config/ define as fontes e campos de cada tabela, filial, exclusão lógica, papéis dos armazéns, tipos dos itens, estados elegíveis, origem de parâmetros e políticas. É uma especificação inicial editável, ainda não existe tela ou normalizador genérico. Na próxima etapa, a UI deverá permitir editar e validar cada mapeamento, simular impacto, publicar versão auditada e bloquear ausência/ambiguidade. O adaptador de ingestão não deve ter condições por empresa. A configuração real deve considerar compartilhamento por tabela, chaves, campos customizados, unidades, vigências, estados, fuso, calendários e regras de reservas; não presumir que nomes ou códigos de demonstração valem para o ERP.
+O JSON em config/ define as fontes e campos de cada tabela, filial, exclusão lógica, papéis dos armazéns, tipos dos itens, estados elegíveis, origem de parâmetros e políticas. O normalizador por perfil já existe; a interface provisória oferece alguns complementos, não um editor completo de perfis. Na próxima etapa, a UI deverá permitir editar e validar cada mapeamento, simular impacto, publicar versão auditada e bloquear ausência/ambiguidade. O adaptador de ingestão não deve ter condições por empresa. A configuração real deve considerar compartilhamento por tabela, chaves, campos customizados, unidades, vigências, estados, fuso, calendários e regras de reservas; não presumir que nomes ou códigos de demonstração valem para o ERP.
 
 ## Tabelas e finalidade
 
@@ -45,3 +45,6 @@ Os dados incluem estoque bloqueado, exclusão lógica, BOM vencida, demanda canc
 4. POC somente leitura com APIs reais e comparação com planejamento do cliente. Não publicar OP/PC automaticamente.
 
 Verificações de geração: os controles de saldo/demanda/OP/recebimento foram checados no momento de gerar CSVs. O unittest Python foi escrito, mas não executado no ambiente local.
+
+## Regressão e demonstrações atuais
+Execute pelo CMD, dentro de protheus_mvp: python -B -m unittest discover -v. Último log confirmado: 208 testes no commit 46aef5b. Consulte README raiz para demos procurement_demo, financial, lot_tradeoff e benefits. Não misturar fixture legada com cenário ampliado ou dados de cliente.

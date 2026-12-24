@@ -1,13 +1,9 @@
-# Instruções de implementação — FORJA Protheus
-
-Leia FORJA_MASTER_PLAN.md e protheus_mvp/README.md antes de alterar o projeto.
-
-- Escopo exclusivo TOTVS Protheus, planejamento industrial. Não construir uma fábrica genérica de agentes.
-- Preservar a base fictícia e seus resultados de controle; executar testes antes/depois de mudanças e registrar o que realmente foi executado.
-- Nenhum código de filial, armazém, tipo, status, nome físico de tabela ou campo específico de empresa deve ser embutido no motor de planejamento. Resolver por perfil validado. Não assumir que campos MVP_* são nativos.
-- Manter cálculo MPS/MRP determinístico e auditável. LLM local é camada de consulta, interpretação e explicação, nunca fonte de saldo, quantidade, data ou decisão matemática.
-- Não enviar credenciais, dados reais, arquivos de ERP ou conhecimento privado para GitHub público. Somente leitura; não emitir OP ou PC no MVP/POC.
-- Não alterar o Nexus nem seus volumes, bancos, arquivos ou serviços.
-- Não limpar ambientes locais, Docker ou modelos Ollama. Inventário de hardware/benchmark apenas com autorização e medição real.
-- Interface em português, centrada em decisões humanas, sem JSON como experiência principal. Validar acessibilidade e fluxos reais de navegador; não declarar Playwright/Impeccable executados sem evidência.
-- Implementar fases incrementalmente, com testes de equivalência entre empresas, limites explícitos e falhas fechadas.
+# Instruções obrigatórias para implementação — FORJA
+Leia README.md, FORJA_SPECS.md, FORJA_MASTER_PLAN.md e protheus_mvp/INDUSTRIAL_TEST_MATRIX.md. Especificação = requisito; roadmap = estado; código e logs = evidência. Comece pela primeira pendência operacional do roadmap. Não confundir FORJA com Nexus ou fábrica de agentes.
+- Exclusivo Protheus, somente leitura. Não alterar ERP, Nexus, Docker, Ollama/modelos ou ambientes locais. Dados reais/segredos nunca no Git.
+- Motores determinísticos Decimal; LLM só consulta e explica. Perfil mapeia campos/filial/status/UM; não hardcode cliente. MVP_* não é campo nativo obrigatório. Ausência não é zero. Falhar fechado e diagnosticar.
+- Preserve fixtures e regressões anteriores; acrescente cenários normal/adverso/inviável/conflito. Conservar quantidade e rastrear origem, não duplicar demanda/estoque/margem/benefício. Diferenciar necessidade teórica, hipótese e execução. Não reclassificar lacunas como concluídas.
+- Faça alterações pequenas e integradas, rode python -B -m unittest discover -v em protheus_mvp e demos pertinentes. Registre commit, testes efetivamente executados, diferenças esperadas e pendências. Se não puder executar, declare isso. Nunca alegue homologação real.
+- Antes da IA, integrar restrições e trade-offs ao MRP/APS/finanças, ampliar bancos e testes. Antes da POC, preparar produto funcional com dados sintéticos, conexão/perfil/diagnóstico, segurança, UI e pacote de implantação. POC configura/homologa, não desenvolve motor.
+- Front-end atual é bancada descartável; não gastar esforço de design até os motores. UI final português, centrada em decisão, visões CEO/COO/CFO/CTO e identidade FORJA. Testes de navegador reais.
+- Atualize documentação e matriz de requisitos com cada novo contrato: campo, por quê, chave/cardinalidade, UM, fonte, vigência, impacto da ausência, exemplo e responsável. Ao final consolidar planilha, diagramas e apresentação.

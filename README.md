@@ -1,26 +1,35 @@
-# FORJA | Inteligência industrial para TOTVS Protheus
+# FORJA | Inteligência industrial e financeira para TOTVS Protheus
 
-A FORJA é uma plataforma de planejamento industrial especializada exclusivamente no Protheus. Seu objetivo é converter dados operacionais em decisões rastreáveis: **o que produzir, quanto, quando, quais matérias-primas adquirir e quando haverá insuficiência de materiais.**
+**O Protheus registra a operação. A FORJA compreende seus dados, projeta consequências e fundamenta decisões.**
 
-## Estado atual
-Base sintética de duas empresas, 20 tabelas por empresa, 238 registros e configurações independentes. Os perfis representam a mesma operação com códigos e regras diferentes. Ainda não existe motor MRP executável, interface industrial ou integração real com ERP/LLM. A base e os testes são o ponto de partida do MVP; POC ocorrerá após validação.
+Plataforma especializada exclusivamente em indústrias que usam Protheus. Não substitui o ERP, não é uma fábrica genérica de agentes e não exige IA para calcular o planejamento. Recomenda o que produzir e comprar, quanto, quando, por quê, quais ordens revisar e qual impacto operacional e econômico é esperado, respeitando restrições e aprovação humana.
 
-## Começar
-No PowerShell, a partir de qualquer diretório dentro do repositório:
-```powershell
-Set-Location (git rev-parse --show-toplevel)
-Set-Location protheus_mvp
-python build_db.py empresa_a
-python build_db.py empresa_b
-python -m unittest -v test_fixture
-```
+## Estado de desenvolvimento
+Referência de regressão confirmada pelo usuário: commit 46aef5b, 208 testes OK em 15,549 s, 12 estudos adversos executados. Duas empresas com bancos integrados (Alfa MTS, Beta MTO), quatro perfis industriais adicionais ainda em laboratório isolado (Gama alimentos, Delta farmacêutica, Epsilon química, Zeta componentes). Não há dados reais nem POC realizada. Interface atual é bancada técnica descartável; design final depois dos motores.
 
-Os scripts não acessam ERP e não sobrescrevem bancos existentes.
+Implementados e testados em dados fictícios: normalização por perfil, MPS/MRP multinível, revisão de OP/PC, negociação, triagem de materiais e capacidade diária/intradiária, alternativas limitadas, conectores CSV/SQLite, Oracle/SQL Server/API com testes simulados, sincronização versionada, finanças, caixa parcial, CCC histórico, excedentes, benefícios/ROI, lote mínimo e ciclo SC→PC→entrega. Trade-off lote/validade/qualidade existe em laboratório; integrar à decisão operacional, ampliar casos e fechar lacunas antes da IA. Ver a especificação e matriz para os limites exatos.
 
-## Documentação
-- [Master Plan](FORJA_MASTER_PLAN.md): escopo, arquitetura, regras e fases.
-- [Base sintética](protheus_mvp/README.md): tabelas, perfis, casos de controle.
-- [Instruções de engenharia](AGENTS.md): requisitos obrigatórios para implementação.
+## Executar (Windows CMD, Python 3.10+)
+    cd protheus_mvp
+    python -B -m unittest discover -v
+    python -B procurement_demo.py empresa_a
+    python -B procurement_demo.py empresa_b
+    python -B financial.py empresa_a --demo
+    python -B financial.py empresa_b --demo
+    python -B lot_tradeoff.py demo
+    python -B benefits.py demo
 
-## Princípios
-Parametrização por empresa; integração somente leitura; cálculo determinístico antes de LLM; rastreabilidade de dados e decisões; aprovação humana; isolamento de empresas. Nunca enviar dados reais do cliente ao repositório público.
+Bancada local opcional: python -B decision_center.py (http://127.0.0.1:8501, Ctrl+C encerra). Não expor na rede. Dados temporários e fictícios; drivers de conectores reais são opcionais (requirements-connectors.txt). Não executar scripts destrutivos, não mexer em Nexus/Ollama.
+
+## Documentação oficial do projeto
+- [Especificação normativa e arquitetura](FORJA_SPECS.md): objetivo, contratos, regras, dados, módulos, critérios de aceite e trabalho para Codex.
+- [Roadmap vivo](FORJA_MASTER_PLAN.md): ordem, dependências, estado e gates.
+- [Instruções para agentes de código](AGENTS.md).
+- [Base e comandos](protheus_mvp/README.md).
+- [Matriz industrial](protheus_mvp/INDUSTRIAL_TEST_MATRIX.md).
+- [Compras](protheus_mvp/PROCUREMENT.md), [trade-offs](protheus_mvp/LOT_TRADEOFF.md), [financeiro](protheus_mvp/FINANCIAL.md), [caixa](protheus_mvp/CASHFLOW.md), [ROI](protheus_mvp/BENEFITS.md), [sincronização](protheus_mvp/SYNCHRONIZATION.md), [banco](protheus_mvp/DB_CONNECTORS.md), [API](protheus_mvp/API_CONNECTOR.md).
+
+## Contrato da POC
+Desenvolver e testar integralmente o MVP com dados sintéticos antes da apresentação. Meta: instalar o produto já funcional, configurar conexão autorizada, perfil/dicionário, políticas e cadastros complementares, validar extração e iniciar análises sem programar novos motores durante a POC. Não significa compatibilidade automática com qualquer customização nem dispensa homologação do cliente. Dados desconhecidos bloqueiam o cálculo afetado; a ferramenta informa o que falta. A POC prova aderência e benefícios reais com evidência, não é fase para inventar regras fundamentais. Sem escrita ERP, sem segredos ou dados reais no Git.
+
+Entrega: planilha por tabela e fonte FORJA, justificativa por campo, chaves/cardinalidade, fluxos técnicos e executivos, critérios de aceite; apresentação CEO/COO/CFO/CTO com demonstração funcional e antes/depois fictício claramente identificado.
