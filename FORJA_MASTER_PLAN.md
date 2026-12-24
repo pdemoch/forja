@@ -57,3 +57,6 @@ A base sintética não é o motor de planejamento; não há POC concluída. Não
 
 ## Sincronização versionada
 Primeira entrega em SYNCHRONIZATION.md: atualização integral por empresa, verificação de hashes, execução de motores antes de publicação, registro de tentativas, preservação da última versão válida, modo periódico local. Sem CDC ou sincronização incremental; integração com interface, parâmetros financeiros, credenciais gerenciadas, retenção e monitoramento de serviço pendentes. Requisitos da POC: definir corte, frequência, SLA de atualidade, volume, retenção, política de falhas e responsável pela correção de dados; incluir esses itens na matriz final.
+
+## Inteligência financeira avançada inicial
+FINANCIAL_ADVANCED.md: custo de oportunidade do capital, armazenagem e excesso acima do limite explícito, comparação por cenário e valor bruto individual de ordens para revisão. Incluir na matriz final os parâmetros por SKU/unidade e taxa anual, vigência, origem e critérios de aceite financeiro. Não somar exposição e benefício nem prometer caixa liberado; fluxo de caixa, CCC e registro de benefícios realizados permanecem próximos passos.

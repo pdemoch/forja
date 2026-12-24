@@ -53,5 +53,47 @@
       "source": "Premissa fictícia FORJA — não é preço de cliente"
     }
   },
-  "recorded_losses": null
+  "recorded_losses": null,
+  "advanced": {
+    "annual_capital_rate": "0.15",
+    "capital_rate_source": "Taxa fictícia de custo de capital FORJA",
+    "items": {
+      "PA-A": {
+        "unit": "UN",
+        "max_stock": 100,
+        "storage_unit_day": "0.005",
+        "source": "Política e custo de armazenagem fictícios FORJA"
+      },
+      "PA-B": {
+        "unit": "UN",
+        "max_stock": 80,
+        "storage_unit_day": "0.005",
+        "source": "Política e custo de armazenagem fictícios FORJA"
+      },
+      "PI-BASE": {
+        "unit": "UN",
+        "max_stock": 100,
+        "storage_unit_day": "0.003",
+        "source": "Política e custo de armazenagem fictícios FORJA"
+      },
+      "MP-RES": {
+        "unit": "KG",
+        "max_stock": 300,
+        "storage_unit_day": "0.002",
+        "source": "Política e custo de armazenagem fictícios FORJA"
+      },
+      "MP-EMB": {
+        "unit": "UN",
+        "max_stock": 200,
+        "storage_unit_day": "0.001",
+        "source": "Política e custo de armazenagem fictícios FORJA"
+      },
+      "MP-EXC": {
+        "unit": "KG",
+        "max_stock": 0,
+        "storage_unit_day": "0.002",
+        "source": "Política e custo de armazenagem fictícios FORJA"
+      }
+    }
+  }
 }

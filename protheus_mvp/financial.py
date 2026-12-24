@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from normalizer import ROOT, ConfigurationError, require, qty, text
+import financial_advanced
 
 ZERO=Decimal(0)
 METRICS={
@@ -123,6 +124,7 @@ def evaluate_financial(data,raw):
     stock=snapshot["data"]["stock"]
     return {"company_id":snapshot["company_id"],"as_of":snapshot["snapshot_date"],"horizon_end":snapshot["horizon_end"],"currency":"BRL","synthetic":inputs["synthetic"],
             "actual_recorded":historical,
+            "advanced":financial_advanced.evaluate(data,params,raw.get("advanced")),
             "current_eligible_stock":value_amounts({k:r["physical"] for k,r in stock.items()},params,("stock_unit_cost",)),
             "current_excluded_stock":value_amounts({k:r["excluded"] for k,r in stock.items()},params,("stock_unit_cost",)),
             "scenarios":cases,
@@ -167,6 +169,22 @@ def show(r):
     print("\nCOMPARAÇÃO (não somar)")
     for k,v in r["comparison"].items():
         print(k,":",money(v))
+    if r["advanced"] is not None:
+        adv=r["advanced"]
+        print("\nINTELIGÊNCIA FINANCEIRA AVANÇADA | taxa anual:",adv["annual_capital_rate"],"| fonte:",adv["capital_rate_source"])
+        print("Estoque elegível atual acima da política:",money(adv["current_excess"]["value"]))
+        for key,label in financial_advanced.METRICS.items():
+            print(label)
+            for case,m in adv["scenarios"].items():
+                print(" ",case,money(m[key]["value"]))
+                for row in m[key]["missing"]:
+                    print("  FALTA:",row["sku"],", ".join(row["fields"]))
+            print("  Redução vs comprar sem negociar:",money(adv["reductions_vs_buy_only"][key]))
+        print("\nORDENS PARA REVISÃO — valores brutos individuais, não somar")
+        for row in adv["order_reviews"] or []:
+            print(row["id"],row["sku"],row["action"],row["due"],"->",row["suggested_due"] or "—",money(row["valuation"]["value"]))
+        for line in adv["limitations"]:
+            print("-",line)
     for line in r["limitations"]:
         print("-",line)
 

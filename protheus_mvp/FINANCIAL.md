@@ -12,3 +12,6 @@ python -B financial.py empresa_b --demo
 python -B decision_center.py
 ```
 Menu Impacto financeiro mostra apenas parâmetros fictícios nas empresas de demonstração. Para cópia mapeada: financial.py --origem PASTA_COPIA --parametros ARQUIVO_LOCAL.json. Não usar --demo com origem importada. Sete testes novos previstos. 
+
+## Evolução
+Consulte FINANCIAL_ADVANCED.md para custo de capital, armazenagem, excesso de estoque e valoração individual de ações de carteira; premissas opcionais e separadas dos valores realizados.

@@ -23,6 +23,7 @@ from oracle import answer
 from process_flow import STEPS, readiness, trace
 from route_sources import describe as describe_routes
 from financial import evaluate_financial, demo_inputs, money, METRICS
+from financial_advanced import METRICS as ADVANCED_METRICS
 from local_routing import candidate as routing_candidate, serialize_lines
 from pipeline import run_pipeline, unavailable, complete, EXPECTED, STAGE_NAMES
 
@@ -296,6 +297,16 @@ def financial_page(data,company):
     body+=section("Onde está o capital?",table(["Estoque atual","Valor de referência"],[("Elegível",money(r["current_eligible_stock"]["value"])),("Excluído do planejamento",money(r["current_excluded_stock"]["value"]))]),"Estoque não é prejuízo por si só.")
     body+=section("O que comprar e negociar",table(["Ação","Produto","Quantidade","Custo unitário","Valor estimado","Origem"],[(label,x["sku"],x["quantity"],money(x["rate"]),money(x["value"]),x["source"]) for key,label in (("new_purchase","Comprar"),("negotiated_purchase","Negociar saldo")) for x in cases["negotiation_and_residual_new"][key]["details"]]))
     body+=section("OPs bloqueadas — valor individual",table(["OP","Produto","Quantidade","Valor de referência"],[(x["id"],x["sku"],x["quantity"],money(x["valuation"]["value"])) for x in cases["confirmed_only"]["blocked_order_values"]]),"Não somar valores de OPs em níveis diferentes nem tratá-los como perdas.")
+    adv=r["advanced"]
+    if adv is not None:
+        body+=section("Capital imobilizado e custos no horizonte",cards([
+            ("Estoque atual acima da política",money(adv["current_excess"]["value"]),"Limites fictícios por SKU; não é prejuízo"),
+            ("Custo de capital potencialmente reduzido",money(adv["reductions_vs_buy_only"]["capital_cost"]),"Comparação com novas compras sem negociação"),
+            ("Custo de armazenagem potencialmente reduzido",money(adv["reductions_vs_buy_only"]["storage_cost"]),"Estimativa por unidade/dia, não caixa comprovado")]),
+            "Taxa anual fictícia de "+fmt(adv["annual_capital_rate"]*100)+"%; valores de referência, sem soma de exposições.")
+        body+=section("Custos e excessos — antes e depois",table(["Indicador","Carteira confirmada","Comprar sem negociar","Negociar + comprar"],[(label,*(money(adv["scenarios"][k][m]["value"]) for k in keys)) for m,label in ADVANCED_METRICS.items()]))
+        body+=section("Ordens para revisão financeira",table(["Ordem","SKU","Ação","Data atual","Data sugerida","Valor bruto individual"],[(x["id"],x["sku"],x["action"],dt(x["due"]),dt(x["suggested_due"]),money(x["valuation"]["value"])) for x in adv["order_reviews"] or []]),"Hipóteses isoladas; confirmar viabilidade e compromissos antes de decidir.")
+        body+=section("Limites do cálculo avançado","".join("<p>"+esc(x)+"</p>" for x in adv["limitations"]))
     body+=section("Limites","".join("<p>"+esc(x)+"</p>" for x in r["limitations"]))
     return body
 
