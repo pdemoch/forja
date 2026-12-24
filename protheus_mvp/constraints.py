@@ -1,0 +1,237 @@
+"""Fixed-date material and finite-capacity screening for the synthetic MVP.
+
+This is not an APS optimizer. It screens the MRP target dates and does not
+automatically reschedule blocked orders. The conditional scenario assumes the
+proposed purchases arrive at their earliest allowed dates, not confirmation.
+"""
+import argparse
+import sqlite3
+from collections import defaultdict
+from contextlib import closing
+from datetime import date, timedelta
+from decimal import Decimal
+from pathlib import Path
+
+from normalizer import (
+    ROOT, ConfigurationError, Reader, day, index_unique, load_profile, normalize,
+    qty, require, text,
+)
+from planner import plan
+
+ZERO = Decimal(0)
+ONE = timedelta(days=1)
+
+def read_capacity(profile, database, snapshot):
+    """Read mapped route/calendar fields from the local immutable fixture."""
+    path = Path(database).resolve()
+    require(path.is_file(), "Banco sintético inexistente")
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("BEGIN")
+        reader = Reader(db,profile)
+        routes = {}
+        for r in reader.rows("SG2",("G2_PRODUTO","G2_OPERAC","G2_RECURSO","MVP_MIN_PER_UNIT","MVP_SETUP_MIN")):
+            sku = text(r["G2_PRODUTO"],"Roteiro SKU")
+            require(sku in snapshot["data"]["products"],"Roteiro sem produto cadastrado: "+sku)
+            require(sku not in routes,"Roteiro com múltiplas operações ainda não suportado: "+sku)
+            routes[sku] = {"operation":text(r["G2_OPERAC"],"Operação"),
+                           "resource":text(r["G2_RECURSO"],"Recurso"),
+                           "minutes_per_unit":qty(r["MVP_MIN_PER_UNIT"],"Tempo unitário",Decimal("0.000000001")),
+                           "setup_minutes":qty(r["MVP_SETUP_MIN"],"Setup")}
+        calendar = {}
+        for r in reader.rows(profile["rules"]["calendar_source"],("DAY","RESOURCE","AVAILABLE_MIN")):
+            d = day(r["DAY"],"Calendário data").isoformat()
+            resource = text(r["RESOURCE"],"Calendário recurso")
+            key = (resource,d)
+            require(key not in calendar,"Calendário duplicado: "+resource+"/"+d)
+            calendar[key] = qty(r["AVAILABLE_MIN"],"Minutos disponíveis")
+        return routes,calendar
+
+def screen(snapshot, planning, routes, calendar, include_proposed_purchases=False):
+    require(type(include_proposed_purchases) is bool,"Cenário de compras inválido")
+    require(planning["company_id"]==snapshot["company_id"] and planning["profile_hash"]==snapshot["profile_hash"] and
+            planning["snapshot_date"]==snapshot["snapshot_date"] and planning["horizon_end"]==snapshot["horizon_end"],
+            "Plano e snapshot incompatíveis")
+    first,last = date.fromisoformat(snapshot["snapshot_date"]),date.fromisoformat(snapshot["horizon_end"])
+    first_s,last_s = first.isoformat(),last.isoformat()
+    days = [(first+timedelta(days=i)).isoformat() for i in range((last-first).days+1)]
+    data = snapshot["data"]
+    products = data["products"]
+    jobs = {}
+    by_start = defaultdict(list)
+    supply = defaultdict(list)
+    commercial = defaultdict(list)
+    results = {}
+    purchase_scenario = []
+    demands_by_op = defaultdict(list)
+    for r in data["commitments"]:
+        demands_by_op[r["op_id"]].append(r)
+    for r in data["demand"]:
+        if r["due"]<=last_s:
+            commercial[max(first_s,r["due"])].append(r)
+    for r in data["confirmed_receipts"]:
+        if first_s<=r["due"]<=last_s:
+            supply[r["due"]].append((r["sku"],r["quantity"],r["id"]))
+    for p in planning["proposals"]:
+        if p["kind"]!="purchase":
+            continue
+        actual = max(p["receipt_date"],p["earliest_receipt_if_started_now"])
+        record = {"id":p["id"],"sku":p["sku"],"quantity":p["quantity"],"target":p["receipt_date"],
+                  "conditional_arrival":actual,"included":include_proposed_purchases and first_s<=actual<=last_s}
+        purchase_scenario.append(record)
+        if record["included"]:
+            supply[actual].append((p["sku"],p["quantity"],p["id"]))
+    def register(job):
+        key = job["id"]
+        require(key not in jobs,"OP duplicada no cenário: "+key)
+        jobs[key] = job
+        if job["start"]>last_s:
+            results[key] = {"status":"outside_horizon","reasons":[]}
+        elif job["start"]<first_s:
+            results[key] = {"status":"blocked","reasons":[{"type":"start_before_snapshot"}]}
+        elif job["finish"]<=job["start"]:
+            # Daily buckets cannot establish intraday completion/consumption.
+            results[key] = {"status":"blocked","reasons":[{"type":"intraday_or_invalid_dates"}]}
+        elif job["unsupported_commitment_dates"]:
+            results[key] = {"status":"blocked","reasons":[{"type":"commitments_not_on_start_day"}]}
+        elif not job["materials"]:
+            results[key] = {"status":"blocked","reasons":[{"type":"no_remaining_material_evidence"}]}
+        else:
+            by_start[job["start"]].append(job)
+    for r in data["production"]:
+        key = "existing/"+r["id"]
+        commitments = demands_by_op[r["id"]]
+        register({"id":key,"sku":r["sku"],"quantity":r["quantity"],"start":r["start"],"finish":r["due"],
+                  "priority":0,"origin":"existing",
+                  "materials":[(c["sku"],c["quantity"]) for c in commitments],
+                  "unsupported_commitment_dates":any(c["due"]!=r["start"] for c in commitments)})
+    # The planner's own dated pegging identifies components of proposed OPs.
+    by_parent = defaultdict(list)
+    for sku,inv in planning["inventory"].items():
+        for row in inv["days"]:
+            for event in row["demand_sources"]:
+                if event["origin"]=="proposed_parent":
+                    by_parent[event["ref"]].append((sku,event["quantity"]))
+    for p in planning["proposals"]:
+        if p["kind"]=="manufacture":
+            register({"id":p["id"],"sku":p["sku"],"quantity":p["quantity"],"start":p["release_date"],
+                      "finish":p["receipt_date"],"priority":1,"origin":"proposed",
+                      "materials":by_parent[p["id"]],"unsupported_commitment_dates":False})
+    # All target loads are shown, even when materials later block an order.
+    target_load = defaultdict(lambda:ZERO)
+    for job in jobs.values():
+        if not first_s<=job["start"]<=last_s:
+            continue
+        route = routes.get(job["sku"])
+        if not route:
+            continue
+        key = (route["resource"],job["start"])
+        if key not in calendar:
+            continue
+        target_load[key] += route["setup_minutes"] + route["minutes_per_unit"]*job["quantity"]
+    stock = {sku:r["physical"] for sku,r in data["stock"].items()}
+    backlog = {sku:ZERO for sku in stock}
+    used = defaultdict(lambda:ZERO)
+    inventory = []
+    for d in days:
+        # Daily assumption: scheduled receipts are available before demands
+        # and starts on the same day; no intraday sequencing is asserted.
+        for sku,amount,_ in supply[d]:
+            stock[sku] += amount
+        for sku in stock:
+            served = min(stock[sku],backlog[sku])
+            stock[sku] -= served
+            backlog[sku] -= served
+        for r in commercial[d]:
+            sku = r["sku"]
+            served = min(stock[sku],r["quantity"])
+            stock[sku] -= served
+            backlog[sku] += r["quantity"]-served
+        for job in sorted(by_start[d],key=lambda j:(j["priority"],j["finish"],j["id"])):
+            route = routes.get(job["sku"])
+            required = defaultdict(lambda:ZERO)
+            for sku,amount in job["materials"]:
+                required[sku] += amount
+            reasons = []
+            if not route:
+                reasons.append({"type":"missing_route"})
+            else:
+                key = (route["resource"],d)
+                load = route["setup_minutes"] + route["minutes_per_unit"]*job["quantity"]
+                if key not in calendar:
+                    reasons.append({"type":"missing_calendar","resource":key[0]})
+                elif load>calendar[key]-used[key]:
+                    reasons.append({"type":"capacity_shortage","resource":key[0],"needed_minutes":load,
+                                    "available_minutes":calendar[key]-used[key]})
+            for sku,amount in sorted(required.items()):
+                if stock[sku]<amount:
+                    reasons.append({"type":"material_shortage","sku":sku,"required":amount,
+                                    "available":stock[sku],"shortage":amount-stock[sku]})
+            if reasons:
+                results[job["id"]] = {"status":"blocked","reasons":reasons}
+                continue
+            for sku,amount in required.items():
+                stock[sku] -= amount
+            used[key] += load
+            if job["finish"]<=last_s:
+                supply[job["finish"]].append((job["sku"],job["quantity"],job["id"]))
+            results[job["id"]] = {"status":"passes_fixed_date_screen","reasons":[],
+                                  "resource":route["resource"],"load_minutes":load}
+        inventory.append({"date":d,"stock":dict(stock),"commercial_backlog":dict(backlog)})
+    capacity = [{"resource":res,"date":d,"available_minutes":available,
+                 "target_minutes":target_load[res,d],"allocated_minutes":used[res,d],
+                 "overload_minutes":max(ZERO,target_load[res,d]-available)}
+                for (res,d),available in sorted(calendar.items()) if first_s<=d<=last_s]
+    return {"company_id":snapshot["company_id"],"scenario":"conditional_purchases" if include_proposed_purchases else "confirmed_only",
+            "orders":[{**{k:v for k,v in job.items() if k not in ("materials","priority","unsupported_commitment_dates")},**results[key]}
+                      for key,job in sorted(jobs.items())],
+            "purchase_scenario":purchase_scenario,"capacity":capacity,"inventory":inventory,
+            "limitations":["Triagem de datas fixas: não reprograma OPs bloqueadas.",
+                           "Uma operação por produto, carga integral e setup no dia de início; sem sequenciamento intradiário.",
+                           "Recebimentos no início do dia, atendimento comercial antes da fabricação; OP existente tem prioridade.",
+                           "OP existente só recebe saldo se passar na triagem e os empenhos restantes estiverem no dia de início.",
+                           "Compras propostas no cenário condicional não são pedidos ou entregas confirmadas.",
+                           "Sem validade, qualidade, conversões, transferências, segurança como reserva ou capacidade externa."]}
+
+def show(result):
+    print("\nFORJA | TRIAGEM DE RESTRIÇÕES —",result["scenario"])
+    print("OP | SKU | Quantidade | Início | Fim | Resultado")
+    for r in result["orders"]:
+        print(r["id"],"|",r["sku"],"|",r["quantity"],"|",r["start"],"|",r["finish"],"|",
+              "BLOQUEADA" if r["status"]=="blocked" else "PASSOU TRIAGEM" if r["status"]=="passes_fixed_date_screen" else "FORA DO HORIZONTE")
+        for reason in r["reasons"]:
+            if reason["type"]=="material_shortage":
+                print("  Material:",reason["sku"],"| necessário:",reason["required"],"| disponível:",reason["available"],"| falta:",reason["shortage"])
+            elif reason["type"]=="capacity_shortage":
+                print("  Capacidade:",reason["resource"],"| necessário:",reason["needed_minutes"],"min | livre:",reason["available_minutes"],"min")
+            else:
+                print(" ",reason["type"])
+    print("\nCAPACIDADE | Recurso | Data | Carga alvo | Disponível | Alocada | Sobrecarga (min)")
+    for r in result["capacity"]:
+        if r["target_minutes"] or r["allocated_minutes"]:
+            print(" | ".join(str(r[k]) for k in ("resource","date","target_minutes","available_minutes","allocated_minutes","overload_minutes")))
+    print("\nDEMANDA COMERCIAL EM ATRASO NO FIM DO HORIZONTE")
+    for sku,amount in sorted(result["inventory"][-1]["commercial_backlog"].items()):
+        if amount:
+            print(sku,"|",amount)
+    print("\nLimitações:")
+    for line in result["limitations"]:
+        print("-",line)
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("company",choices=["empresa_a","empresa_b"])
+    args = parser.parse_args()
+    try:
+        profile = load_profile(args.company)
+        db = ROOT/(args.company+".sqlite")
+        snapshot = normalize(profile,db)
+        planning = plan(snapshot,profile["planning_schedule"]["day_basis"])
+        routes,calendar = read_capacity(profile,db,snapshot)
+        for conditional in (False,True):
+            show(screen(snapshot,planning,routes,calendar,conditional))
+    except (ConfigurationError,ValueError,KeyError,TypeError,sqlite3.Error) as exc:
+        parser.exit(2,"BLOQUEADO: "+str(exc)+"\n")
+
+if __name__=="__main__":
+    main()
