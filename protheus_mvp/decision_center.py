@@ -22,6 +22,7 @@ from manual import CHAPTERS, REFERENCES, TABLES, catalog
 from oracle import answer
 from process_flow import STEPS, readiness, trace
 from route_sources import describe as describe_routes
+from local_routing import candidate as routing_candidate, serialize_lines
 from pipeline import run_pipeline, unavailable, complete, EXPECTED, STAGE_NAMES
 
 COMPANIES={"empresa_a":"Indústria Alfa · MTS","empresa_b":"Indústria Beta · MTO"}
@@ -39,14 +40,14 @@ ISSUES={"routing_window_unavailable":"Operação sem tempo disponível na janela
         "movement_sku_or_location_mismatch":"Produto ou armazém divergente","receipt_before_issue":"Entrada anterior à emissão",
         "unknown_supplier":"Fornecedor desconhecido","unlinked_movement":"Movimento sem vínculo"}
 
-def load_company(company,entries=()):
+def load_company(company,entries=(),local=None):
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/"decision.sqlite"
         try:
             profile=build_strategy(company,path)
         except EXPECTED as exc:
             return unavailable(company,str(exc))
-        return run_pipeline(profile,path,entries)
+        return run_pipeline(profile,path,entries,local)
 
 def esc(x):
     return html.escape(str(x),quote=True)
@@ -252,7 +253,7 @@ def flow_page(data,company,scenario,sku):
     else:
         summary="Comercial registra pedidos → FORJA desconta estoque e OPs existentes → calcula o que produzir → calcula os componentes → Compras negocia e compra → PCP verifica materiais e capacidade → produção aponta o realizado."
     body=section("Como a empresa trabalha","<p>"+esc(summary)+"</p>"+'<p><a href="'+esc(query(company,"manual",scenario,sku))+'">Manual do processo</a> · <a href="'+esc(query(company,"settings",scenario,sku))+'">Campos e origens</a></p>',"Esta é a estratégia escolhida para a demonstração.")+body
-    body+=section("Onde cada produto é fabricado",table(["Produto","Sequência","Operação","Preferência","Recurso","Minutos por unidade","Preparação (min)","Origem"],[(*r,"SG2 · base fictícia") for r in describe_routes(data["routes"])]),"Leitura por política explícita. Ordem e preferência devem estar resolvidas na fonte; campos nativos e cadastro local ainda precisam de homologação.")
+    body+=section("Onde cada produto é fabricado",table(["Produto","Sequência","Operação","Preferência","Recurso","Minutos por unidade","Preparação (min)","Origem"],[(*r,data["route_origins"].get(r[0],"Origem não identificada")) for r in describe_routes(data["routes"])]),"O roteiro local substitui o roteiro inteiro do produto. A origem real do ERP ainda precisa de homologação.")
     blocks=""
     origins={"existing":"OP liberada / SC2","planned":"OP mestre sem explosão / SC2","proposed":"Nova sugestão da FORJA"}
     for r in trace(data,scenario):
@@ -263,6 +264,18 @@ def flow_page(data,company,scenario,sku):
     return body
 
 CSS_FLOW=""".process{display:grid;gap:10px}.step{display:grid;grid-template-columns:36px 1fr;gap:12px;border:1px solid #363b30;padding:14px;border-radius:8px}.stepnum{display:grid;place-items:center;background:#30291c;color:#e8c58c;border:1px solid #79613c;height:34px;border-radius:7px;font-weight:bold}.step h3{margin:3px 0}.step p{margin:6px 0}.step small{color:#b1b7a9}.flow-ok{color:#9dc5ac}.flow-limitado{color:#e8c58c}.flow-pendente{color:#efa28d}.optrace{padding:12px;border:1px solid #363b30;border-radius:6px;margin:8px 0}.optrace summary{cursor:pointer;font-weight:600}"""
+
+def routing_forms(data,hidden):
+    state=data["local_routing"]
+    products={k:k+" — "+v["name"] for k,v in data["snapshot"]["data"]["products"].items() if v["kind"] in ("finished","intermediate") and v["planning_enabled"]}
+    resource_form='<form method="post" action="/cadastros">'+hidden+'<input type="hidden" name="kind" value="resource"><label>Código da máquina<input name="item" maxlength="60" required></label><label>Nome da máquina ou linha<input name="value" maxlength="120" required></label><label>Motivo<input name="reason" maxlength="300" required></label><button name="operation" value="save">Salvar recurso</button></form>'
+    route_form='<form method="post" action="/cadastros">'+hidden+'<input type="hidden" name="kind" value="route"><label>Produto<select name="item">'+options(products,next(iter(products),""))+'</select></label><label>Roteiro completo<textarea name="value" rows="5" cols="48" maxlength="12000" placeholder="1;Mistura;1;MISTURA01;1;15"></textarea></label><label>Motivo<input name="reason" maxlength="300" required></label><button name="operation" value="save">Salvar roteiro completo</button><button class="secondary" name="operation" value="restore">Voltar ao roteiro de origem</button></form>'
+    body=section("3. Máquinas e linhas",resource_form+table(["Código","Nome cadastrado na FORJA","Origem"],[(r,state["resources"].get(r,"—"),"FORJA" if r in state["resources"] else "Base fictícia") for r in data["resources"]]),"Um recurso novo não ganha capacidade automaticamente. Preencha seu calendário, inclusive os dias de parada.")
+    body+=section("4. Roteiros por produto",route_form,"Formato provisório: uma linha por opção, separada por ponto e vírgula. Sequência; operação; preferência; recurso; minutos por unidade; preparação em minutos. Envie todas as operações do produto. Preferência 1 é a primeira opção. Não há mistura automática com o roteiro da base.")
+    body+=table(["Produto","Sequência","Operação","Preferência","Máquina","Minutos por unidade","Preparação","Origem"],[(*r,data["route_origins"].get(r[0],"—")) for r in describe_routes(data["routes"])])
+    for k,rows in sorted(state["routes"].items()):
+        body+='<details><summary>'+esc("Roteiro local completo — "+k)+'</summary><pre>'+esc(serialize_lines(rows))+'</pre></details>'
+    return body
 
 def complement_page(data,company,scenario,sku,token,audit,message):
     snap=data["snapshot"]
@@ -285,10 +298,11 @@ def complement_page(data,company,scenario,sku,token,audit,message):
     finished={k:k+" — "+v["name"]+" ("+v["unit"]+")" for k,v in snap["data"]["products"].items() if v["kind"]=="finished" and v["planning_enabled"]}
     body+=section("2. Quanto esperamos vender?",form("forecast",finished),"Informe a previsão TOTAL de um produto no dia, na unidade cadastrada. Substitui a previsão da base, não soma. Na Alfa afeta projeção comercial; na Beta previsão isolada não gera produção.")
     body+=section("Previsão — confira o que será usado",table(["Produto","Dia","Quantidade da base","Quantidade utilizada","Origem utilizada"],[(k,dt(d),data["base_forecast"].get((k,d)),v,"FORJA" if ("forecast",k,d) in local else "Base fictícia") for (k,d),v in sorted(data["forecast"].items())]))
-    body+=section("3. Histórico de alterações locais",table(["Cadastro","Chave","Dia","Antes (local)","Depois (local)","Motivo","Registro UTC"],[("Calendário" if k=="calendar" else "Previsão",item,dt(d),old,new,reason,stamp) for k,item,d,old,new,reason,stamp in audit]),"Voltar à origem remove somente o valor local. Sem autenticação: responsável é texto informado, não identidade verificada.")
+    body+=routing_forms(data,hidden)
+    body+=section("Histórico de alterações locais",table(["Cadastro","Chave","Dia","Antes (local)","Depois (local)","Motivo","Registro UTC"],[("Calendário" if k=="calendar" else "Previsão",item,dt(d),old,new,reason,stamp) for k,item,d,old,new,reason,stamp in audit]),"Voltar à origem remove somente o valor local. Sem autenticação: responsável é texto informado, não identidade verificada.")
     return body
 
-CSS += """input[type=date],input[type=number],input[name=reason]{background:#24291f;color:#f0efe8;border:1px solid #474c40;border-radius:6px;padding:10px;font:inherit}button.secondary{background:#34392f;color:#e8e7df}"""
+CSS += """textarea,input[type=date],input[type=number],input[name=reason],input[name=item],input[name=value]{background:#24291f;color:#f0efe8;border:1px solid #474c40;border-radius:6px;padding:10px;font:inherit}button.secondary{background:#34392f;color:#e8e7df}"""
 
 CSS += CSS_FLOW
 
@@ -302,6 +316,8 @@ def render_diagnostic(data,company,view,scenario,sku,token,audit,message):
         body+=section("Materiais — cálculo disponível",purchase_bars(a["new_purchase_comparison"])+table(["Material","Quantidade","Unidade","Emitir até","Receber até"],[(r["sku"],r["quantity"],r["unit"],dt(r["release_date"]),dt(r["receipt_date"])) for r in p["proposals"] if r["kind"]=="purchase"]),"Necessidades teóricas. Não garantem capacidade nem entregas.")
     if data["history"] is not None:
         body+=section("Histórico — cálculo disponível",history_bars(data["history"]),"Amostra conciliada, não OTIF contratual.")
+    if data["analysis"] is not None and "screens" in data["analysis"]:
+        body+=section("Capacidade — cálculo disponível",scenario_bars(data["analysis"]["screens"]),"A origem pode estar parcial e coberta por cadastro local. Verifique as pendências.")
     if view=="complements" and data["snapshot"] is not None and data["analysis"] is not None:
         body+=complement_page(data,company,scenario,sku,token,audit,message)
     if view=="manual":
@@ -325,7 +341,7 @@ def handler(datasets,store=None):
                     self.send_error(403)
                     return
                 length=int(self.headers.get("Content-Length","0"))
-                if not 0<length<=8192 or self.headers.get_content_type()!="application/x-www-form-urlencoded":
+                if not 0<length<=65536 or self.headers.get_content_type()!="application/x-www-form-urlencoded":
                     self.send_error(400)
                     return
                 values=parse_qs(self.rfile.read(length).decode("utf-8"),keep_blank_values=True,max_num_fields=20)
@@ -338,16 +354,36 @@ def handler(datasets,store=None):
                     self.send_error(400)
                     return
                 with lock:
-                    changes=changes_from_form(datasets[company],field("kind"),field("item"),field("start"),field("end"),field("value"),field("reason"),field("operation"))
-                    candidate=merge(store.read(company),changes)
-                    refreshed=load_company(company,candidate)
-                    affected="capacity" if field("kind")=="calendar" else "materials"
-                    if refreshed["stages"][affected]["status"]!="calculated":
-                        raise ConfigurationError("Cadastro não salvo: "+refreshed["stages"][affected]["detail"])
-                    for stage in ("normalization","materials","capacity","history","orders"):
-                        if datasets[company]["stages"][stage]["status"]=="calculated" and refreshed["stages"][stage]["status"]!="calculated":
-                            raise ConfigurationError("Cadastro não salvo: "+refreshed["stages"][stage]["detail"])
-                    store.save(company,changes)
+                    current=datasets[company]
+                    kind=field("kind")
+                    entries=store.read(company)
+                    local=store.read_routing(company)
+                    if kind in ("resource","route"):
+                        local,change=routing_candidate(current,local,kind,field("item"),field("value"),field("operation"),field("reason"))
+                        refreshed=load_company(company,entries,local)
+                        if not refreshed["local_routing_valid"]:
+                            raise ConfigurationError("Cadastro não salvo: "+refreshed["stages"]["capacity"]["detail"])
+                        for stage in ("normalization","materials","history"):
+                            if current["stages"][stage]["status"]=="calculated" and refreshed["stages"][stage]["status"]!="calculated":
+                                raise ConfigurationError("Cadastro não salvo: "+refreshed["stages"][stage]["detail"])
+                        store.save_routing(company,change)
+                    else:
+                        changes=changes_from_form(current,kind,field("item"),field("start"),field("end"),field("value"),field("reason"),field("operation"))
+                        updated=merge(entries,changes)
+                        refreshed=load_company(company,updated,local)
+                        affected="capacity" if kind=="calendar" else "materials"
+                        # Permit gradual filling of a missing calendar; validate
+                        # that the local values were actually accepted.
+                        if kind=="calendar":
+                            actual={(r["item"],r["day"]):r["value"] for r in refreshed["complements"] if r["kind"]=="calendar"}
+                            if not refreshed["local_routing_valid"] or any(actual.get((r["item"],r["day"]))!=r["value"] for r in changes):
+                                raise ConfigurationError("Cadastro não salvo: "+refreshed["stages"][affected]["detail"])
+                        elif refreshed["stages"][affected]["status"]!="calculated":
+                            raise ConfigurationError("Cadastro não salvo: "+refreshed["stages"][affected]["detail"])
+                        for stage in ("normalization","materials","history"):
+                            if current["stages"][stage]["status"]=="calculated" and refreshed["stages"][stage]["status"]!="calculated":
+                                raise ConfigurationError("Cadastro não salvo: "+refreshed["stages"][stage]["detail"])
+                        store.save(company,changes)
                     datasets[company]=refreshed
                 self.send_response(303)
                 self.send_header("Location",query(company,"complements",scenario,sku)+"&saved=1")
@@ -395,7 +431,7 @@ def main():
     parser.add_argument("--cadastros",type=Path,default=ROOT/"forja_cadastros.sqlite")
     args=parser.parse_args()
     store=Store(args.cadastros)
-    datasets={company:load_company(company,store.read(company)) for company in COMPANIES}
+    datasets={company:load_company(company,store.read(company),store.read_routing(company)) for company in COMPANIES}
     with ThreadingHTTPServer(("127.0.0.1",args.port),handler(datasets,store)) as server:
         print("FORJA | Central de decisões: http://127.0.0.1:"+str(server.server_port),flush=True)
         print("Dados sintéticos; Ctrl+C para encerrar.",flush=True)

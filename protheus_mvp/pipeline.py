@@ -8,7 +8,9 @@ from contextlib import closing
 from pathlib import Path
 
 from normalizer import REQUIRED, Reader, ConfigurationError, normalize, require
-from constraints import read_capacity
+from constraints import read_routes, read_calendar
+from datetime import date,timedelta
+from local_routing import empty as empty_routing, resolve as resolve_routing
 from route_sources import routing_fields, resources as route_resources
 from supply_scenarios import evaluate_materials, evaluate_capacity
 from complements import apply
@@ -65,10 +67,10 @@ def inspect_sources(profile,database):
 
 def unavailable(company,detail,profile=None):
     return {"company":company,"profile":profile,"snapshot":None,"analysis":None,"history":None,"orders":None,
-            "resources":[],"routes":{},"calendar":{},"base_calendar":{},"base_forecast":{},"forecast":{},"complements":[],
+            "resources":[],"routes":{},"base_routes":{},"base_resources":[],"route_origins":{},"local_routing":empty_routing(),"local_routing_valid":False,"calendar":{},"base_calendar":{},"base_forecast":{},"forecast":{},"complements":[],
             "sources":[],"stages":{k:{"status":"blocked" if k=="source" else "not_run","detail":detail if k=="source" else "Depende da base de origem."} for k in STAGE_NAMES}}
 
-def run_pipeline(profile,database,entries=()):
+def run_pipeline(profile,database,entries=(),local=None):
     company=profile.get("company_id","desconhecida")
     out=unavailable(company,"",profile)
     stages=out["stages"]
@@ -94,6 +96,8 @@ def run_pipeline(profile,database,entries=()):
             skipped(k,"A normalização obrigatória falhou.")
         return out
     out["snapshot"]=snap
+    local=empty_routing() if local is None else local
+    out["local_routing"]=local
     # Forecast and resource data are separate. A calendar failure must not
     # prevent a valid forecast from reaching MRP.
     entries=list(entries)
@@ -112,11 +116,37 @@ def run_pipeline(profile,database,entries=()):
     out["history"]=stage("history",lambda:reconcile(profile,database,snap))
 
     def capacity():
-        routes,base_calendar=read_capacity(profile,database,snap)
-        resources=route_resources(routes)
+        errors={}
+        try:
+            base_routes=read_routes(profile,database,snap)
+        except EXPECTED as exc:
+            base_routes={}
+            errors["routes"]=str(exc)
+        try:
+            base_calendar=read_calendar(profile,database)
+        except EXPECTED as exc:
+            base_calendar={}
+            errors["calendar"]=str(exc)
+        base_resources=sorted(set(route_resources(base_routes))|{r for r,_ in base_calendar})
+        out.update(base_routes=base_routes,base_resources=base_resources,base_calendar=base_calendar)
+        routes,origins,resources=resolve_routing(snap["data"]["products"],base_routes,base_resources,local)
+        out.update(routes=routes,route_origins=origins,resources=resources,local_routing_valid=True)
         _,calendar,_,_,active=apply(out["snapshot"],base_calendar,[r for r in entries if r["kind"]=="calendar"],resources)
-        out.update(routes=routes,resources=resources,base_calendar=base_calendar,calendar=calendar)
+        out["calendar"]=calendar
         out["complements"]+=active
+        if "routes" in errors:
+            needed={k for k,p in snap["data"]["products"].items() if p["kind"] in ("finished","intermediate") and p["planning_enabled"]}
+            missing=sorted(needed-set(routes))
+            require(not missing,"Fonte de roteiro indisponível: "+errors["routes"]+"; cadastre os roteiros faltantes: "+", ".join(missing))
+        if "calendar" in errors:
+            first=date.fromisoformat(snap["snapshot_date"])
+            last=date.fromisoformat(snap["horizon_end"])
+            days=[(first+timedelta(days=i)).isoformat() for i in range((last-first).days+1)]
+            missing=[(r,d) for r in route_resources(routes) for d in days if (r,d) not in calendar]
+            require(not missing,"Fonte de calendário indisponível: "+errors["calendar"]+"; faltam "+str(len(missing))+" dias/recurso.")
+        if errors:
+            # Keep source diagnosis visible, even if local data covers the gap.
+            out["capacity_source_notes"]=errors
         if material is None:
             return None
         return evaluate_capacity(out["snapshot"],out["analysis"],routes,calendar)

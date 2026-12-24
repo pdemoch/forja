@@ -16,6 +16,8 @@ def answer(data,scenario,sku,question):
     named=[k for k in products if clean(k) in q]
     if named:
         sku=named[0]
+    if any(k in q for k in ("cadastrar roteiro","cadastro de roteiro","cadastrar maquina","cadastro de recurso")):
+        return "Como cadastrar máquinas e roteiros?",[],"roteiro_local"
     if any(k in q for k in ("linha de producao","roteiro","recurso alternativo","g2_linhapr","g2_t linha","g2_tplinha","g2_rotalt")):
         return "Onde o produto é fabricado?",["{}: operação {} (etapa {}), recurso {}, preferência {}.".format(k,op,seq,res,priority) for k,seq,op,priority,res,_,_ in describe_routes(data.get("routes",{})) if not named or k==sku],"linhas"
     if any(k in q for k in ("fluxo","passo a passo","como rodar","pre-requisito")):

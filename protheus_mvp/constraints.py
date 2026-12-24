@@ -23,23 +23,34 @@ from route_sources import from_rows, routing_fields, routing_mode
 ZERO = Decimal(0)
 ONE = timedelta(days=1)
 
-def read_capacity(profile, database, snapshot):
-    """Read mapped route/calendar fields from the local immutable fixture."""
-    path = Path(database).resolve()
-    require(path.is_file(), "Banco sintético inexistente")
+def read_routes(profile,database,snapshot):
+    path=Path(database).resolve()
+    require(path.is_file(),"Banco sintético inexistente")
     with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
         db.execute("PRAGMA query_only=ON")
         db.execute("BEGIN")
-        reader = Reader(db,profile)
-        routes = from_rows(reader.rows("SG2",routing_fields(profile)),snapshot["data"]["products"],routing_mode(profile))
-        calendar = {}
+        reader=Reader(db,profile)
+        return from_rows(reader.rows("SG2",routing_fields(profile)),snapshot["data"]["products"],routing_mode(profile))
+
+def read_calendar(profile,database):
+    path=Path(database).resolve()
+    require(path.is_file(),"Banco sintético inexistente")
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("BEGIN")
+        reader=Reader(db,profile)
+        calendar={}
         for r in reader.rows(profile["rules"]["calendar_source"],("DAY","RESOURCE","AVAILABLE_MIN")):
-            d = day(r["DAY"],"Calendário data").isoformat()
-            resource = text(r["RESOURCE"],"Calendário recurso")
-            key = (resource,d)
+            d=day(r["DAY"],"Calendário data").isoformat()
+            resource=text(r["RESOURCE"],"Calendário recurso")
+            key=(resource,d)
             require(key not in calendar,"Calendário duplicado: "+resource+"/"+d)
-            calendar[key] = qty(r["AVAILABLE_MIN"],"Minutos disponíveis")
-        return routes,calendar
+            calendar[key]=qty(r["AVAILABLE_MIN"],"Minutos disponíveis")
+        return calendar
+
+def read_capacity(profile,database,snapshot):
+    """Read fixture routes and calendar; callers may use independent readers."""
+    return read_routes(profile,database,snapshot),read_calendar(profile,database)
 
 def screen(snapshot, planning, routes, calendar, include_proposed_purchases=False):
     require(type(include_proposed_purchases) is bool,"Cenário de compras inválido")

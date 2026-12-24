@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from normalizer import require, qty
+import local_routing
 
 ZERO=Decimal(0)
 
@@ -24,6 +25,21 @@ class Store:
                 item TEXT NOT NULL, day TEXT NOT NULL, old_value TEXT, new_value TEXT,
                 reason TEXT NOT NULL, updated_at TEXT NOT NULL);
             """)
+
+            local_routing.init(db)
+
+    def read_routing(self,company):
+        with closing(sqlite3.connect(self.path)) as db:
+            return local_routing.read(db,company)
+
+    def save_routing(self,company,change):
+        with closing(sqlite3.connect(self.path)) as db,db:
+            db.execute("BEGIN IMMEDIATE")
+            local_routing.save(db,company,change)
+
+    def routing_audit(self,company):
+        with closing(sqlite3.connect(self.path)) as db:
+            return list(db.execute("SELECT kind,item,old_payload,new_payload,reason,updated_at FROM local_routing_audit WHERE company=? ORDER BY id DESC LIMIT 100",(company,)))
 
     def read(self,company):
         with closing(sqlite3.connect(self.path)) as db:
