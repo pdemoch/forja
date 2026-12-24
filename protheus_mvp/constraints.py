@@ -113,10 +113,21 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             for event in row["demand_sources"]:
                 if event["origin"]=="proposed_parent":
                     by_parent[event["ref"]].append((sku,event["quantity"]))
+    planned_materials = defaultdict(list)
+    for sku,inv in planning["inventory"].items():
+        for row in inv["days"]:
+            for event in row["demand_sources"]:
+                if event["origin"]=="planned_parent":
+                    planned_materials[event["ref"]].append((sku,event["quantity"]))
+    require(planning.get("planned_production",[])==data.get("planned_production",[]),"Carteira planejada incompatível")
+    for r in data.get("planned_production",[]):
+        register({"id":"planned/"+r["id"],"sku":r["sku"],"quantity":r["quantity"],"start":r["start"],
+                  "finish":r["due"],"priority":1,"origin":"planned",
+                  "materials":planned_materials[r["id"]],"unsupported_commitment_dates":False})
     for p in planning["proposals"]:
         if p["kind"]=="manufacture":
             register({"id":p["id"],"sku":p["sku"],"quantity":p["quantity"],"start":p["release_date"],
-                      "finish":p["receipt_date"],"priority":1,"origin":"proposed",
+                      "finish":p["receipt_date"],"priority":2,"origin":"proposed",
                       "materials":by_parent[p["id"]],"unsupported_commitment_dates":False})
     # All target loads are shown, even when materials later block an order.
     target_load = defaultdict(lambda:ZERO)

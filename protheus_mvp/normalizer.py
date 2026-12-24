@@ -151,12 +151,16 @@ def _normalize(profile, database):
     snapshot = date.fromisoformat(profile["snapshot_date"])
     require(type(profile["horizon_days"]) is int and 1 <= profile["horizon_days"] <= 365, "Horizonte inválido")
     end = snapshot + timedelta(days=profile["horizon_days"]-1)
+    strategy = profile.get("planning_strategy","legacy")
+    require(strategy in ("legacy","MTS","MTO"),"Estratégia produtiva não suportada")
     roles = profile["roles"]
     warehouses = role_index(roles["warehouses"], ("sale","raw","intermediate","excluded"), "Armazéns")
     types = role_index(roles["product_types"], ("finished","intermediate","raw"), "Tipos de produto")
     states = {k: code_set(roles["states"][k], "Status " + k) for k in
               ("production_open","sales_open","purchase_confirmed","purchase_pending","closed","cancelled")}
-    for group in (("production_open","closed","cancelled"),("sales_open","closed","cancelled"),("purchase_confirmed","purchase_pending","closed","cancelled")):
+    states["production_planned"] = code_set(roles["states"]["production_planned"],"Status OP planejada") if "production_planned" in roles["states"] else set()
+    require(strategy!="MTS" or bool(states["production_planned"]),"MTS exige classificação explícita da OP sem explosão")
+    for group in (("production_open","production_planned","closed","cancelled"),("sales_open","closed","cancelled"),("purchase_confirmed","purchase_pending","closed","cancelled")):
         require(sum(len(states[k]) for k in group) == len(set().union(*(states[k] for k in group))), "Status conflitantes no mesmo processo")
     params_source = roles["product_parameters_source"]
     require(params_source in ("SB1","SBZ"), "Origem de parâmetros não suportada")
@@ -241,26 +245,35 @@ def _normalize(profile, database):
             bom.append({"parent":parent,"component":child,"quantity":qty(r["G1_QUANT"],"SG1 consumo",Decimal("0.000000001")),
                         "valid_from":key[2],"valid_to":key[3]})
         production = []
+        planned_production = []
+        planned_ids = set()
         op_ids = set()
         all_ops = set()
         for r in reader.rows("SC2",REQUIRED["SC2"]):
             key = tuple(text(r[k],"SC2 chave") for k in ("C2_NUM","C2_ITEM","C2_SEQUEN"))
             require(key not in all_ops,"SC2 chave duplicada")
             all_ops.add(key)
-            status = state(r["MVP_STATUS"],("production_open","closed","cancelled"))
+            status = state(r["MVP_STATUS"],("production_open","production_planned","closed","cancelled"))
             code = product(r["C2_PRODUTO"])
             role = location(code,r["C2_LOCAL"])
-            if status != "production_open":
+            if status not in ("production_open","production_planned"):
                 continue
             require(role != "excluded" and products[code]["kind"] != "raw","OP em produto/local inelegível")
             amount = remaining(r["C2_QUANT"],r["C2_QUJE"],"SC2")
             start, finish = day(r["C2_DATPRI"],"SC2 início"),day(r["C2_DATPRF"],"SC2 fim")
             require(start <= finish,"SC2 datas invertidas")
+            if status=="production_planned":
+                require(qty(r["C2_QUJE"],"SC2 planejada apontada")==0,"OP sem explosão possui produção apontada")
             if amount:
                 op_id = "".join(key)
-                require(op_id not in op_ids,"SC2 identificador concatenado ambíguo")
-                op_ids.add(op_id)
-                production.append({"id":op_id,"sku":code,"quantity":amount,"start":start.isoformat(),"due":finish.isoformat()})
+                require(op_id not in op_ids|planned_ids,"SC2 identificador concatenado ambíguo")
+                order = {"id":op_id,"sku":code,"quantity":amount,"start":start.isoformat(),"due":finish.isoformat()}
+                if status=="production_planned":
+                    planned_ids.add(op_id)
+                    planned_production.append(order)
+                else:
+                    op_ids.add(op_id)
+                    production.append(order)
         commitments = []
         for r in reader.rows("SD4",REQUIRED["SD4"]):
             status = state(r["MVP_STATUS"],("production_open","closed","cancelled"))
@@ -269,6 +282,7 @@ def _normalize(profile, database):
             code = product(r["D4_COD"])
             require(location(code,r["D4_LOCAL"]) != "excluded","Empenho em armazém excluído")
             op_id = text(r["D4_OP"],"SD4 OP")
+            require(op_id not in planned_ids,"OP declarada sem explosão possui empenho SD4: "+op_id)
             require(op_id in op_ids,"Empenho sem OP aberta: "+op_id)
             commitments.append({"op_id":op_id,"sku":code,"quantity":qty(r["D4_QUANT"],"SD4 saldo"),
                                 "due":day(r["D4_DATA"],"SD4 data").isoformat()})
@@ -325,20 +339,23 @@ def _normalize(profile, database):
             for row in rows:
                 key = (row["sku"],row["due"])
                 demand.setdefault(key,{"orders":Decimal(0),"forecast":Decimal(0)})[name] += row["quantity"]
-        effective = [{"sku":k[0],"due":k[1],**v,"quantity":max(v.values())} for k,v in sorted(demand.items())]
+        effective = [{"sku":k[0],"due":k[1],**v,"quantity":v["orders"] if strategy=="MTO" else max(v.values())} for k,v in sorted(demand.items()) if strategy!="MTO" or v["orders"]>0]
         payload = {"products":products,"stock":stock,"bom":bom,"production":production,
                    "commitments":commitments,"sales":sales,"forecast":forecast,"demand":effective,
                    "confirmed_receipts":[r for r in purchases if r["confirmed"]],
                    "pending_purchases":[r for r in purchases if not r["confirmed"]],"purchase_requests":requests}
+        if strategy!="legacy" or planned_production:
+            payload["planned_production"]=planned_production
         for key, rows in payload.items():
             if isinstance(rows,list):
                 rows.sort(key=lambda r:json.dumps(r,sort_keys=True,default=str))
         # Disabled MRP items with actual requirements must not silently disappear.
         used = {r["sku"] for key in ("production","commitments","demand","confirmed_receipts") for r in payload[key]}
         used |= {r[k] for r in bom for k in ("parent","component")}
+        used |= {r["sku"] for r in planned_production}
         require(all(products[c]["planning_enabled"] for c in used),"Item desabilitado para MRP possui fluxo ou estrutura ativa")
         return {"company_id":text(profile["company_id"],"Empresa"),"snapshot_date":snapshot.isoformat(),
-                "horizon_end":end.isoformat(),"profile_hash":hashlib.sha256(json.dumps(profile,sort_keys=True,ensure_ascii=False).encode("utf-8")).hexdigest(),
+                "horizon_end":end.isoformat(),"planning_strategy":strategy,"profile_hash":hashlib.sha256(json.dumps(profile,sort_keys=True,ensure_ascii=False).encode("utf-8")).hexdigest(),
                 "audit":reader.audit,"data":payload}
 
 def load_profile(company):

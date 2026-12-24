@@ -28,7 +28,7 @@ def lifecycle(profile, database):
         result = []
         seen = set()
         for alias,prefix,kind,active in (("SC7","C7","purchase",("purchase_confirmed","purchase_pending")),
-                                         ("SC2","C2","manufacture",("production_open",))):
+                                         ("SC2","C2","manufacture",("production_open","production_planned") if "production_planned" in states else ("production_open",))):
             fields = REQUIRED[alias]+(("C7_EMISSAO",) if alias=="SC7" else ())
             for r in reader.rows(alias,fields):
                 raw = text(r["MVP_STATUS"],"Status")
@@ -143,6 +143,9 @@ def review(snapshot, planning, records, fixed_screen=None):
             # cancellation or postponement conclusion is permitted.
             finish("review_beyond_horizon","Ampliar horizonte antes de decidir sobre esta ordem.")
             continue
+        if r["status"]=="production_planned":
+            finish("review_planned_production","OP do plano mestre sem explosão; revisar cobertura virtual e capacidade antes de alterar.")
+            continue
         if key not in firm and not (r["kind"]=="purchase" and r["id"] in pending):
             finish("review_unmatched","Ordem não reconciliada com o plano normalizado.")
             continue
@@ -197,6 +200,7 @@ def review(snapshot, planning, records, fixed_screen=None):
     return result
 
 LABELS={
+"review_planned_production":"REVISAR OP PLANEJADA",
 "historical_only":"HISTÓRICO","review_close_fulfilled":"REVISAR ENCERRAMENTO (ATENDIDA)",
 "chase_overdue_purchase":"COBRAR PEDIDO VENCIDO","review_overdue_production":"REVISAR OP VENCIDA",
 "review_in_progress":"REVISAR OP EM ANDAMENTO","review_beyond_horizon":"AMPLIAR HORIZONTE",

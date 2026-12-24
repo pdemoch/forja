@@ -1,0 +1,8 @@
+{
+  "planning_strategy": "MTS",
+  "horizon_days": 90,
+  "production_planned": [
+    "PL"
+  ],
+  "description": "Plano mestre trimestral de OPs ainda não explodidas; PCP mantém autoria das OPs de acabados."
+}

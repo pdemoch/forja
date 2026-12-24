@@ -23,6 +23,11 @@ Entregar diariamente ao PCP e Compras recomendações de produção e aquisiçã
 - F5: biblioteca Protheus com evidência, versão e proveniência; auditoria Ollama não destrutiva, benchmark de inferência, ferramentas restritas e explicações fundamentadas. Sem treinamento obrigatório.
 - F6: central de decisões, homologação operacional e visual, testes de isolamento, desempenho e recuperação; POC autorizada comparando planos com cliente, sem criar ordens/pedidos.
 
+## Estratégia de produção parametrizável
+- Alfa MTS: horizonte móvel de três meses (fixture inicial 90 dias), plano mestre de OPs abertas sem explosão. PCP mantém a carteira; FORJA explode virtualmente SG1 para comprar e programar intermediários, sem gravar empenhos. Diferenciar explicitamente OP planejada de OP liberada com SD4; não inferir apenas ausência de empenho. Sinalizar lacunas de acabados para revisão do plano mestre.
+- Beta MTO: demanda confirmada de pedidos de venda dispara planejamento, previsão isolada não cria OP. Manter política de estoque configurável. Futuro: estratégia por família/SKU e política híbrida.
+- Preservar fixture equivalente de regressão e acrescentar cenários distintos de 90 dias em protheus_mvp/strategy. Não confundir códigos sintéticos com status oficiais. Ver STRATEGIES.md.
+
 ## Gestão da carteira de ordens
 - Compras e PCP precisam revisar SC7 e SC2 no passado, presente e futuro: cobrar/reconciliar ordens vencidas, antecipar, postergar, reduzir, manter ou revisar encerramento antes de criar novas ordens.
 - Preservar histórico efetivo de recebimentos, apontamentos e alterações, distinguindo data planejada e realizada. Para cada ação, apresentar ordem, saldo, data original/alvo, causa, dependências e impacto de estoque/capacidade/custo. Comparar alternativas com recálculo conjunto e aprovação humana; não encerrar automaticamente.

@@ -1,0 +1,5 @@
+{
+  "planning_strategy": "MTO",
+  "horizon_days": 90,
+  "description": "Pedidos de venda confirmados orientam necessidades; previsão isolada não dispara fabricação."
+}

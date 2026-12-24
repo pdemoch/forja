@@ -70,6 +70,7 @@ def plan(snapshot, basis):
     require(bool(days),"Horizonte vazio")
     data = snapshot["data"]
     products,bom = data["products"],data["bom"]
+    strategy=snapshot.get("planning_strategy","legacy")
     order = topological(products,bom)
     gross = defaultdict(list)
     committed_in = defaultdict(list)
@@ -98,6 +99,20 @@ def plan(snapshot, basis):
                 alerts.append({"type":"overdue_supply_excluded","sku":r["sku"],"date":r["due"],"ref":r["id"]})
             elif d <= last:
                 committed_in[r["sku"],d].append({"quantity":r["quantity"],"origin":key,"ref":r["id"]})
+    # Planned OPs are intended supply, not confirmed receipts. Virtual
+    # explosion is one level per order; the normal netting loop decides
+    # whether intermediate stock/OPs cover requirements before exploding more.
+    for r in data.get("planned_production",[]):
+        start,finish=parse_day(r["start"]),parse_day(r["due"])
+        if start>last:
+            continue
+        require(start>=first,"OP planejada com início vencido; revisar antes de explodir: "+r["id"])
+        links=[x for x in bom if x["parent"]==r["sku"] and parse_day(x["valid_from"])<=start<=parse_day(x["valid_to"])]
+        require(bool(links),"Sem estrutura vigente para OP planejada "+r["id"])
+        if finish<=last:
+            committed_in[r["sku"],finish].append({"quantity":r["quantity"],"origin":"planned_production","ref":r["id"]})
+        for link in links:
+            add_gross({"sku":link["component"],"due":r["start"],"quantity":r["quantity"]*link["quantity"]},"planned_parent",r["id"])
     # Requests and pending purchases are deliberately not receipts.
     # Only proposed manufacturing is exploded. Existing OP requirements
     # were already imported as dated SD4 commitments.
@@ -109,6 +124,12 @@ def plan(snapshot, basis):
             events = gross[sku,d]
             balance += sum_events(committed_in[sku,d]) - sum_events(events)
             if not item["planning_enabled"] or balance >= safety:
+                continue
+            if strategy=="MTS" and item["kind"]=="finished":
+                # PCP owns the finished-goods master schedule. Show gaps,
+                # but do not silently issue competing planned finished OPs.
+                if not any(a["type"]=="mts_master_schedule_gap" and a["sku"]==sku for a in alerts):
+                    alerts.append({"type":"mts_master_schedule_gap","sku":sku,"date":d.isoformat(),"ref":"revisar plano mestre"})
                 continue
             need = safety-balance
             lot = item["lot_multiple"]
@@ -152,16 +173,18 @@ def plan(snapshot, basis):
         daily = []
         for d in days:
             events = gross[sku,d]
-            existing = sum_events([e for e in events if e["origin"]!="proposed_parent"])
+            existing = sum_events([e for e in events if e["origin"] not in ("proposed_parent","planned_parent")])
             all_demand = sum_events(events)
             conditional = sum_events([e for e in committed_in[sku,d] if e["origin"]=="conditional_receipts"])
-            firm = sum_events(committed_in[sku,d])-conditional
+            scheduled = sum_events([e for e in committed_in[sku,d] if e["origin"]=="planned_production"])
+            virtual = sum_events([e for e in events if e["origin"]=="planned_parent"])
+            firm = sum_events(committed_in[sku,d])-conditional-scheduled
             suggestions = sum_events(proposed_in[sku,d])
             base += firm+conditional-existing
-            exposure += firm+conditional-all_demand
-            ideal += firm+conditional+suggestions-all_demand
+            exposure += firm+conditional+scheduled-all_demand
+            ideal += firm+conditional+scheduled+suggestions-all_demand
             daily.append({"date":d.isoformat(),"existing_demand":existing,"dependent_new_demand":all_demand-existing,
-                          "confirmed_receipts":firm,"conditional_receipts":conditional,"proposed_receipts":suggestions,
+                          "confirmed_receipts":firm,"conditional_receipts":conditional,"planned_receipts":scheduled,"virtual_planned_demand":virtual,"proposed_receipts":suggestions,
                           "baseline":base,"exposure":exposure,"ideal":ideal,
                           "demand_sources":list(events),"receipt_sources":list(committed_in[sku,d]),
                           "proposal_sources":list(proposed_in[sku,d])})
@@ -176,6 +199,7 @@ def plan(snapshot, basis):
                        "max_exposure_deficit":max(ZERO,-min(r["exposure"] for r in daily))}
     return {"company_id":snapshot["company_id"],"snapshot_date":first.isoformat(),"horizon_end":last.isoformat(),
             "profile_hash":snapshot["profile_hash"],"day_basis":basis,"status":"requirements_only",
+            "planning_strategy":strategy,"planned_production":list(data.get("planned_production",[])),
             "conditional_receipts":list(data.get("conditional_receipts",[])),
             "proposals":sorted(proposals,key=lambda r:(r["need_date"],r["sku"])),
             "inventory":ledger,"alerts":alerts,
