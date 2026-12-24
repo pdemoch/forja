@@ -6,4 +6,6 @@ Registro por pedido, quantidade servida, quantidade no prazo, saldo, violações
 Requisitos: chave empresa/filial/PV/item, SKU, cliente/loja, saldo, data de necessidade/entrega, tolerância de atraso, obrigatoriedade, prioridade, shelf residual, origem/vigência e responsável. SC5/SC6 candidatos, contrato e política local homologados. Não exigir campos sintéticos nativos. Demos em quatro bases industriais:
     python -B service_demo.py all
     python -B -m unittest discover -v
-10 testes novos previstos, total 246 a partir de 236 confirmados.
+11 testes novos previstos, total 247 a partir de 236 confirmados.
+
+A trilha explícita deve reconciliar quantidade atendida e demanda por SKU/data com o backlog diário antes de alimentar caixa; alteração divergente bloqueia o cálculo.

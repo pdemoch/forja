@@ -92,12 +92,28 @@ def fulfillments(snapshot,screen):
         expected={r["id"]:r for r in requirements(snapshot)}
         events=screen["commercial_service"]["events"]
         consumed=defaultdict(lambda:ZERO)
+        fulfilled_by_day=defaultdict(lambda:ZERO)
         for r in events:
             require(r["id"] in expected,"Atendimento de pedido desconhecido")
             x=expected[r["id"]]
             require(r["sku"]==x["sku"] and r["kind"]==x["kind"] and r["original_due"]==x["due"] and r["order_id"]==x["order_id"] and x["active_date"]<=r["date"]<=snapshot["horizon_end"] and r["quantity"]>ZERO,"Atendimento por pedido divergente")
             consumed[r["id"]]+=r["quantity"]
+            fulfilled_by_day[r["date"],r["sku"]]+=r["quantity"]
             require(consumed[r["id"]]<=x["quantity"],"Pedido atendido em excesso")
+        first=date.fromisoformat(snapshot["snapshot_date"])
+        last=date.fromisoformat(snapshot["horizon_end"])
+        added=defaultdict(lambda:ZERO)
+        for r in expected.values():
+            added[r["active_date"],r["sku"]]+=r["quantity"]
+        previous={k:ZERO for k in snapshot["data"]["products"]}
+        require(len(screen["inventory"])==(last-first).days+1,"Horizonte de atendimento incompleto")
+        for i,row in enumerate(screen["inventory"]):
+            d=(first+timedelta(days=i)).isoformat()
+            closing=row["commercial_backlog"]
+            require(row["date"]==d and set(closing)==set(previous),"Horizonte comercial divergente")
+            for sku,q in closing.items():
+                require(q>=ZERO and previous[sku]+added[d,sku]-fulfilled_by_day[d,sku]==q,"Trilha de atendimento não concilia com saldo diário: "+sku+"/"+d)
+            previous=closing
         return list(events)
     first=snapshot["snapshot_date"]
     last=snapshot["horizon_end"]

@@ -44,3 +44,5 @@ Entrega: planilha por tabela e fonte FORJA, justificativa por campo, chaves/card
 Validação parcial: demos lot_demo e yield_demo executadas com sucesso em Alfa/Beta; gerador industrial corrigido após erro de quantidade de placeholders em SB1. Reexecutar industrial_integrated.py all e a suíte de 236 testes antes de avançar.
 
 Validação local no commit 8920603: 236 testes OK em 30,038 s; quatro bancos industriais executados. Nova entrega [COMMERCIAL_SERVICE.md](protheus_mvp/COMMERCIAL_SERVICE.md), demo python -B service_demo.py all, 246 testes previstos (10 novos, não executados).
+
+Revisão da trilha comercial: 247 testes previstos (11 novos desde 236 confirmados); atendimento por item reconciliado com saldo diário antes do caixa.

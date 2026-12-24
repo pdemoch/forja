@@ -31,7 +31,7 @@ class CommercialTests(unittest.TestCase):
         r=self.run_queue(self.fixture(),[5,5,2])
         self.assertEqual([x["id"] for x in r["events"]],["firm/HIGH","firm/LOW","forecast/A/2027-01-04"])
         self.assertTrue(r["eligible"])
-        self.assertEqual(r["orders"][1]["missed_deadline"],D(5))
+        self.assertEqual(next(x for x in r["orders"] if x["id"]=="firm/LOW")["missed_deadline"],D(5))
     def test_late_recovery_does_not_erase_violation(self):
         r=self.run_queue(self.fixture(),[0,5,7])
         self.assertFalse(r["eligible"])
@@ -74,9 +74,18 @@ class CommercialTests(unittest.TestCase):
     def test_cashflow_uses_actual_item_trace(self):
         s=self.fixture()
         r=self.run_queue(s,[5,5,2])
-        events=fulfillments(s,{"commercial_service":r})
+        screen={"commercial_service":r,"inventory":[{"date":d,"commercial_backlog":{"A":D(q)}} for d,q in (("2027-01-04",7),("2027-01-05",2),("2027-01-06",0))]}
+        events=fulfillments(s,screen)
         self.assertEqual(events[0]["order_id"],"HIGH")
         self.assertEqual(events[-1]["kind"],"forecast_sales")
+    def test_cash_trace_must_reconcile_daily_backlog(self):
+        s=self.fixture()
+        r=self.run_queue(s,[5,5,2])
+        screen={"commercial_service":r,"inventory":[{"date":d,"commercial_backlog":{"A":D(q)}} for d,q in (("2027-01-04",7),("2027-01-05",2),("2027-01-06",0))]}
+        self.assertEqual(len(fulfillments(s,screen)),3)
+        r["events"][0]["quantity"]=D(4)
+        with self.assertRaises(ConfigurationError):
+            fulfillments(s,screen)
     def test_no_worse_protects_item_not_only_sku(self):
         a=self.run_queue(self.fixture(),[5,5,2])
         b=copy.deepcopy(a)

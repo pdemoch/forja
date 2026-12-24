@@ -111,7 +111,7 @@ class Queue:
             missed=r["missed_deadline"]
             if r["deadline"] is not None and r["deadline"]<=self.last:
                 require(missed is not None and missed==r["quantity"]-r["on_time"],"Prazo comercial não reconciliado")
-            rows.append({**r,"served":received,"deadline_status":"not_applicable" if r["deadline"] is None else "not_evaluated" if missed is None else "missed" if missed else "met"})
+            rows.append({**r,"served":received,"deadline_status":"not_applicable" if r["deadline"] is None else ("met" if not r["remaining"] else "not_evaluated") if missed is None else "missed" if missed else "met"})
         violations=[{"id":r["id"],"sku":r["sku"],"deadline":r["deadline"],"quantity":r["missed_deadline"]} for r in rows if r["mandatory"] and r["missed_deadline"]]
         pending=[r["id"] for r in rows if r["mandatory"] and r["deadline_status"]=="not_evaluated" and r["remaining"]]
         return {"orders":rows,"events":self.events,"daily":self.daily,"mandatory_violations":violations,"mandatory_pending_beyond_horizon":pending,
