@@ -11,3 +11,6 @@ python -B connectors.py demo empresa_b --destino "%TEMP%\forja-conector-beta"
 python -B connectors.py diagnosticar --origem "%TEMP%\forja-conector-alfa\copia"
 ```
 Escolher outro destino se já existir. Para um pacote externo: connectors.py importar --perfil PERFIL.json --origem PASTA_PACOTE --destino PASTA_COPIA. Sete testes novos previstos. O próximo passo é o adaptador de banco/API real e a publicação de snapshots versionados, mantendo a fonte anterior se a atualização falhar.
+
+## Evolução: adaptadores de banco
+Consulte DB_CONNECTORS.md. A camada de extração Oracle/SQL Server sobre visões mapeadas foi adicionada; homologação real, API e sincronização continuam pendentes. O extrator SQLite permanece disponível.

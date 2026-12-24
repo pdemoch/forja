@@ -1,0 +1,8 @@
+{
+  "engine": "oracle",
+  "schema": "FORJA_READ",
+  "unavailable": {},
+  "blank_if_null": {},
+  "batch_size": 1000,
+  "timeout_seconds": 60
+}

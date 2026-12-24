@@ -43,3 +43,7 @@ A base sintética não é o motor de planejamento; não há POC concluída. Não
 - Não exigir que o cliente invente os requisitos. Entregar matriz de campos, chaves, regras, responsáveis e critérios de aceite por módulo. Homologar release, SX2/SX3/SX6, unidades, compartilhamento e processos efetivos; campos MVP_* são exclusivamente sintéticos. Não exigir customização quando houver dado nativo equivalente.
 - Ler ERP exclusivamente; cadastros próprios quando a informação não estiver disponível e for permitida pelo contrato. Distinguir ausência de dado de zero real. Fonte ERP, FORJA ou derivada, com precedência explícita e auditoria.
 - Roteiro canônico ordenado por produto/versão, operações, recursos autorizados, tempos normalizados e calendário, sem vincular o motor a códigos físicos. Primeira fatia: ROUTING.md; adaptadores, regras de linha, UI e calendário de turnos ainda pendentes.
+
+## Impacto financeiro e acesso aos dados
+- Valor monetário obrigatório na camada executiva quando parâmetros homologados existirem: separar perda realizada, exposição de margem/receita, compras novas evitáveis e estoque. Não somar impactos sobrepostos. Motor inicial em FINANCIAL.md; benefício aprovado/realizado, caixa e custos adicionais ainda pendentes.
+- Adaptadores Oracle/SQL Server sobre contrato de visões mapeadas, conta SELECT-only e transação consistente; não criar objetos no ERP. Ver DB_CONNECTORS.md. API e sincronização versionada a seguir. Testes simulados não equivalem a homologação real.
