@@ -306,7 +306,7 @@ def render_diagnostic(data,company,view,scenario,sku,token,audit,message):
         body+=section("Manual","".join(chapter_html(k) for k in CHAPTERS))
     nav="".join('<a class="'+("active" if k==view else "")+'" href="'+esc(query(company,k,scenario,sku))+'">'+esc(v)+"</a>" for k,v in VIEWS.items())
     switch='<form method="get" action="/"><input type="hidden" name="view" value="diagnostic"><label>Empresa<select name="company">'+options(COMPANIES,company)+'</select></label><button>Consultar</button></form>'
-    return ('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FORJA | Diagnóstico</title><style>'+CSS+'</style></head><body><aside><div class="brand">FORJA</div><nav>'+nav+'</nav></aside><main><h1>Diagnóstico dos dados</h1><p>'+esc(COMPANIES[company])+'</p>'+switch+'<p class="notice">Ambiente sintético · Protheus somente leitura. Nenhum cálculo ausente é substituído por resultado inventado.</p>'+body+'</main></body></html>')
+    return ('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FORJA | Diagnóstico</title><style>'+CSS+'</style></head><body><aside><div class="brand">FORJA</div><nav>'+nav+'</nav></aside><main><h1>Diagnóstico dos dados</h1><p>'+esc(COMPANIES[company])+'</p>'+switch+'<p class="notice">AMBIENTE DE SIMULAÇÃO · Base sintética · Protheus somente leitura. Nenhum cálculo ausente é substituído por resultado inventado.</p>'+body+'</main></body></html>')
 
 def handler(datasets,store=None):
     token=secrets.token_urlsafe(32) if store else ""
