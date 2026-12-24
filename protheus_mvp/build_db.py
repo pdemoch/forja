@@ -3,6 +3,7 @@ import argparse
 import csv
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -20,7 +21,7 @@ def build(company, output):
     with output.open("xb"):
         pass
     try:
-        with sqlite3.connect(output) as db:
+        with closing(sqlite3.connect(output)) as db, db:
             for table, columns in schema.items():
                 defs = ", ".join('"' + field + '" ' + typ for field, typ in columns.items())
                 db.execute('CREATE TABLE "' + table + '" (' + defs + ')')

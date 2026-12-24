@@ -2,6 +2,7 @@
 import json
 import math
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,7 +20,7 @@ class FixtureTests(unittest.TestCase):
                 w = roles["warehouses"]
                 states = roles["states"]
                 branch = cfg["tables"]["SB2"]["branch_values"][0]
-                with sqlite3.connect(path) as db:
+                with closing(sqlite3.connect(path)) as db:
                     def scalar(sql, args):
                         return db.execute(sql, args).fetchone()[0]
                     def stock(code, location):
