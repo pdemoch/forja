@@ -1,0 +1,7 @@
+# Etapas independentes e diagnóstico
+
+A nova camada pipeline.py inspeciona as fontes SQLite em somente leitura, por tabela, e executa normalização, materiais, capacidade, histórico e revisão de carteira separadamente. Falha de uma etapa é exibida com a causa e dependentes não executados. MRP e negociação teórica não exigem a leitura de SG2/calendário/histórico. A ausência de capacidade nunca é tratada como aprovação produtiva. A revisão isolada da carteira sem capacidade é marcada parcial. A falta de dado obrigatório à normalização bloqueia os módulos dependentes; nenhuma quantidade padrão é inventada.
+
+A interface mantém o servidor disponível se uma empresa não puder ser calculada, exibindo Diagnóstico, resultados disponíveis e motivos. A outra empresa continua independente. Cadastros locais são separados do ERP; previsão pode ser calculada sem a capacidade, porém a edição de calendário quando a própria fonte de capacidade está indisponível ainda exige evolução (separar roteiro e calendário). Salvamento valida o cálculo afetado e não pode derrubar etapa anteriormente calculada. A visualização de diagnóstico é provisória; não é homologação, não constitui um conector real, não permite corrigir mapeamento pelo navegador e não elimina a dependência de campos de forecast/solicitações na normalização atual. Os sete testes novos aguardam execução local.
+
+Executar python -B -m unittest discover -v e python -B decision_center.py. Abra Diagnóstico. Nenhum arquivo da fonte é modificado.

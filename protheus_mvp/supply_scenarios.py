@@ -72,21 +72,31 @@ def quantities(planning):
             result[p["sku"]]+=p["quantity"]
     return dict(result)
 
-def evaluate(snapshot,basis,routes,calendar):
+def evaluate_materials(snapshot,basis):
+    """MRP and negotiation hypotheses without requiring resource data."""
     r=reuse_pending(snapshot,basis)
     original,recalculated=r["original_plan"],r["scenario_plan"]
-    altered=r["scenario_snapshot"]
     old,new=quantities(original),quantities(recalculated)
     r["new_purchase_comparison"]=[{"sku":sku,"unit":snapshot["data"]["products"][sku]["unit"],
                                   "original":old.get(sku,ZERO),"remaining":new.get(sku,ZERO),
                                   "difference":old.get(sku,ZERO)-new.get(sku,ZERO)}
                                  for sku in sorted(old.keys()|new.keys())]
-    r["screens"]={
+    return r
+
+def evaluate_capacity(snapshot,r,routes,calendar):
+    """Return screens separately. Never fabricate capacity for missing data."""
+    original,recalculated=r["original_plan"],r["scenario_plan"]
+    altered=r["scenario_snapshot"]
+    return {
         "confirmed_only":screen(snapshot,original,routes,calendar,False),
         "new_purchases_only":screen(snapshot,original,routes,calendar,True),
         "negotiation_only":screen(altered,recalculated,routes,calendar,False),
         "negotiation_and_residual_new":screen(altered,recalculated,routes,calendar,True),
     }
+
+def evaluate(snapshot,basis,routes,calendar):
+    r=evaluate_materials(snapshot,basis)
+    r["screens"]=evaluate_capacity(snapshot,r,routes,calendar)
     return r
 
 def show(r):

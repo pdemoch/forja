@@ -1,0 +1,136 @@
+"""Independent calculation stages and read-only source checks.
+
+Only synthetic SQLite sources are supported here. A successful structural
+check is not proof of semantics, operational completeness or real ERP access.
+"""
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+from normalizer import REQUIRED, Reader, ConfigurationError, normalize, require
+from constraints import read_capacity
+from supply_scenarios import evaluate_materials, evaluate_capacity
+from complements import apply
+from history import reconcile
+from order_review import lifecycle, review
+
+EXPECTED=(ConfigurationError,ValueError,KeyError,TypeError,sqlite3.Error,OSError)
+STAGE_NAMES={
+    "source":"Preparação da base",
+    "normalization":"Dados de planejamento",
+    "materials":"Necessidades de materiais",
+    "capacity":"Verificação de capacidade",
+    "history":"Histórico de compras e produção",
+    "orders":"Revisão da carteira de ordens",
+}
+
+def requirements(profile):
+    roles=profile["roles"]
+    result={k:set(v) for k,v in REQUIRED.items()}
+    result["SB1"].add(roles["planning_eligibility"]["field"])
+    source=roles["product_parameters_source"]
+    result[source].update(roles["parameters"].values())
+    if source!="SBZ":
+        result.pop("SBZ",None)
+    result["SC7"].add("C7_EMISSAO")
+    result.update({
+        "SG2":{"G2_PRODUTO","G2_OPERAC","G2_RECURSO","MVP_MIN_PER_UNIT","MVP_SETUP_MIN"},
+        "MVP_CALENDAR":{"DAY","RESOURCE","AVAILABLE_MIN"},
+        "SA2":{"A2_COD","A2_LOJA","A2_NOME"},
+        "SA5":{"A5_PRODUTO","A5_FORNECE","A5_LOJA","MVP_LEAD_DAYS"},
+        "SD1":{"D1_DOC","D1_ITEM","D1_COD","D1_LOCAL","D1_QUANT","D1_DTDIGIT","D1_PEDIDO","D1_ITEMPC"},
+        "SD3":{"D3_DOC","D3_COD","D3_LOCAL","D3_QUANT","D3_EMISSAO","D3_TM","D3_OP"},
+    })
+    return result
+
+def inspect_sources(profile,database):
+    """Report each expected table independently; never create a missing DB."""
+    path=Path(database).resolve()
+    require(path.is_file(),"Banco de origem não encontrado.")
+    rows=[]
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("BEGIN")
+        reader=Reader(db,profile)
+        for alias,fields in sorted(requirements(profile).items()):
+            source=profile.get("tables",{}).get(alias,{}).get("source","Sem mapeamento")
+            try:
+                data=reader.rows(alias,tuple(sorted(fields)))
+                audit=reader.audit[alias]
+                rows.append({"alias":alias,"source":source,"status":"readable","active":len(data),"deleted":audit["deleted"],"detail":"Leitura concluída; conteúdo e regras ainda precisam de validação."})
+            except EXPECTED as exc:
+                rows.append({"alias":alias,"source":source,"status":"blocked","active":None,"deleted":None,"detail":str(exc)})
+    return rows
+
+def unavailable(company,detail,profile=None):
+    return {"company":company,"profile":profile,"snapshot":None,"analysis":None,"history":None,"orders":None,
+            "resources":[],"routes":{},"calendar":{},"base_calendar":{},"base_forecast":{},"forecast":{},"complements":[],
+            "sources":[],"stages":{k:{"status":"blocked" if k=="source" else "not_run","detail":detail if k=="source" else "Depende da base de origem."} for k in STAGE_NAMES}}
+
+def run_pipeline(profile,database,entries=()):
+    company=profile.get("company_id","desconhecida")
+    out=unavailable(company,"",profile)
+    stages=out["stages"]
+    def stage(key,fn):
+        try:
+            value=fn()
+            stages[key]={"status":"calculated","detail":"Etapa concluída na base sintética."}
+            return value
+        except EXPECTED as exc:
+            stages[key]={"status":"blocked","detail":str(exc)}
+            return None
+    def skipped(key,detail):
+        stages[key]={"status":"not_run","detail":detail}
+
+    sources=stage("source",lambda:inspect_sources(profile,database))
+    if sources is not None:
+        out["sources"]=sources
+        if any(r["status"]=="blocked" for r in sources):
+            stages["source"]={"status":"partial","detail":"Há tabelas ou campos com falha de leitura. Veja a lista; os módulos independentes serão avaliados."}
+    snap=stage("normalization",lambda:normalize(profile,database))
+    if snap is None:
+        for k in ("materials","capacity","history","orders"):
+            skipped(k,"A normalização obrigatória falhou.")
+        return out
+    out["snapshot"]=snap
+    # Forecast and resource data are separate. A calendar failure must not
+    # prevent a valid forecast from reaching MRP.
+    entries=list(entries)
+    bad=[r for r in entries if r.get("kind") not in ("forecast","calendar")]
+    def materials():
+        require(not bad,"Cadastro complementar desconhecido.")
+        s,_,base_f,forecast,active=apply(snap,{},[r for r in entries if r["kind"]=="forecast"],[])
+        result=evaluate_materials(s,profile["planning_schedule"]["day_basis"])
+        return s,base_f,forecast,active,result
+    material=stage("materials",materials)
+    if material is not None:
+        s,base_f,forecast,active,result=material
+        out.update(snapshot=s,base_forecast=base_f,forecast=forecast,complements=active,analysis=result)
+    # History can be analyzed even if MRP or capacity is blocked, provided
+    # the mandatory normalized snapshot exists.
+    out["history"]=stage("history",lambda:reconcile(profile,database,snap))
+
+    def capacity():
+        routes,base_calendar=read_capacity(profile,database,snap)
+        resources=sorted({r["resource"] for r in routes.values()})
+        _,calendar,_,_,active=apply(out["snapshot"],base_calendar,[r for r in entries if r["kind"]=="calendar"],resources)
+        out.update(routes=routes,resources=resources,base_calendar=base_calendar,calendar=calendar)
+        out["complements"]+=active
+        if material is None:
+            return None
+        return evaluate_capacity(out["snapshot"],out["analysis"],routes,calendar)
+    screens=stage("capacity",capacity)
+    if screens is not None:
+        out["analysis"]["screens"]=screens
+    elif material is None and stages["capacity"]["status"]=="calculated":
+        skipped("capacity","Cadastros lidos, mas não há MRP válido para verificar.")
+    if material is not None:
+        out["orders"]=stage("orders",lambda:review(out["snapshot"],out["analysis"]["original_plan"],lifecycle(profile,database),screens["confirmed_only"] if screens is not None else None))
+        if out["orders"] is not None and screens is None:
+            stages["orders"]={"status":"partial","detail":"Alternativas de estoque avaliadas sem verificação de capacidade."}
+    else:
+        skipped("orders","Depende do cálculo de materiais.")
+    return out
+
+def complete(data):
+    return all(data["stages"][k]["status"]=="calculated" for k in STAGE_NAMES)

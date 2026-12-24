@@ -21,9 +21,10 @@ from order_review import lifecycle, review, LABELS
 from manual import CHAPTERS, REFERENCES, TABLES, catalog
 from oracle import answer
 from process_flow import STEPS, readiness, trace
+from pipeline import run_pipeline, unavailable, complete, EXPECTED, STAGE_NAMES
 
 COMPANIES={"empresa_a":"Indústria Alfa · MTS","empresa_b":"Indústria Beta · MTO"}
-VIEWS={"overview":"Visão geral","flow":"Fluxo do processo","purchases":"Compras","production":"Produção","stock":"Estoque","history":"Histórico","settings":"Origem dos dados","complements":"Cadastros FORJA","manual":"Manual","oracle":"Oráculo"}
+VIEWS={"overview":"Visão geral","diagnostic":"Diagnóstico","flow":"Fluxo do processo","purchases":"Compras","production":"Produção","stock":"Estoque","history":"Histórico","settings":"Origem dos dados","complements":"Cadastros FORJA","manual":"Manual","oracle":"Oráculo"}
 SCENARIOS={"confirmed_only":"Somente compras confirmadas","new_purchases_only":"Novas compras (hipótese)","negotiation_only":"Negociação (hipótese)","negotiation_and_residual_new":"Negociação + compras (hipótese)"}
 STATUS={"passes_fixed_date_screen":"Passou na triagem","blocked":"Bloqueada","outside_horizon":"Fora do horizonte",
         "production_open":"Liberada / aberta","production_planned":"Planejada sem explosão","purchase_confirmed":"Compra confirmada",
@@ -40,16 +41,11 @@ ISSUES={"material_shortage":"Falta de material","capacity_shortage":"Falta de ca
 def load_company(company,entries=()):
     with tempfile.TemporaryDirectory() as tmp:
         path=Path(tmp)/"decision.sqlite"
-        profile=build_strategy(company,path)
-        snapshot=normalize(profile,path)
-        routes,calendar=read_capacity(profile,path,snapshot)
-        resources=sorted({r["resource"] for r in routes.values()})
-        base_calendar=dict(calendar)
-        snapshot,calendar,base_forecast,forecast,active=apply(snapshot,calendar,entries,resources)
-        analysis=evaluate(snapshot,profile["planning_schedule"]["day_basis"],routes,calendar)
-        historical=reconcile(profile,path,snapshot)
-        orders=review(snapshot,analysis["original_plan"],lifecycle(profile,path),analysis["screens"]["confirmed_only"])
-    return {"profile":profile,"snapshot":snapshot,"analysis":analysis,"history":historical,"orders":orders,"resources":resources,"routes":routes,"base_calendar":base_calendar,"calendar":calendar,"base_forecast":base_forecast,"forecast":forecast,"complements":active}
+        try:
+            profile=build_strategy(company,path)
+        except EXPECTED as exc:
+            return unavailable(company,str(exc))
+        return run_pipeline(profile,path,entries)
 
 def esc(x):
     return html.escape(str(x),quote=True)
@@ -150,6 +146,8 @@ def stock_chart(rows):
     return "".join(svg)+'<div class="legend">'+"".join(f'<span style="color:{c}">● {esc(label)}</span>' for _,c,label in series)+"</div>"
 
 def render(data,company,view,scenario,sku,question="",token="",audit=(),message=""):
+    if view=="diagnostic" or not complete(data):
+        return render_diagnostic(data,company,view,scenario,sku,token,audit,message)
     s,a,h=data["snapshot"],data["analysis"],data["history"]
     selected=a["screens"][scenario]
     original=a["original_plan"]
@@ -292,6 +290,24 @@ CSS += """input[type=date],input[type=number],input[name=reason]{background:#242
 
 CSS += CSS_FLOW
 
+def render_diagnostic(data,company,view,scenario,sku,token,audit,message):
+    labels={"calculated":"Calculado","partial":"Parcial","blocked":"Bloqueado","not_run":"Não executado"}
+    body=section("Situação dos cálculos",table(["Etapa","Situação","Motivo"],[(STAGE_NAMES[k],labels[r["status"]],r["detail"]) for k,r in data["stages"].items()]),"Um cálculo bloqueado nunca será apresentado como zero. A FORJA continua disponível para diagnóstico.")
+    body+=section("Origem dos dados",table(["Tabela lógica","Fonte física","Leitura","Registros ativos","Excluídos","Detalhe"],[(r["alias"],r["source"],"Disponível" if r["status"]=="readable" else "Falhou",r["active"],r["deleted"],r["detail"]) for r in data["sources"]]),"Leitura do fixture, não homologação do ERP. Zero registros não prova que a carteira real esteja vazia.")
+    if data["analysis"] is not None:
+        a=data["analysis"]
+        p=a["scenario_plan"] if scenario in ("negotiation_only","negotiation_and_residual_new") else a["original_plan"]
+        body+=section("Materiais — cálculo disponível",purchase_bars(a["new_purchase_comparison"])+table(["Material","Quantidade","Unidade","Emitir até","Receber até"],[(r["sku"],r["quantity"],r["unit"],dt(r["release_date"]),dt(r["receipt_date"])) for r in p["proposals"] if r["kind"]=="purchase"]),"Necessidades teóricas. Não garantem capacidade nem entregas.")
+    if data["history"] is not None:
+        body+=section("Histórico — cálculo disponível",history_bars(data["history"]),"Amostra conciliada, não OTIF contratual.")
+    if view=="complements" and data["snapshot"] is not None and data["analysis"] is not None:
+        body+=complement_page(data,company,scenario,sku,token,audit,message)
+    if view=="manual":
+        body+=section("Manual","".join(chapter_html(k) for k in CHAPTERS))
+    nav="".join('<a class="'+("active" if k==view else "")+'" href="'+esc(query(company,k,scenario,sku))+'">'+esc(v)+"</a>" for k,v in VIEWS.items())
+    switch='<form method="get" action="/"><input type="hidden" name="view" value="diagnostic"><label>Empresa<select name="company">'+options(COMPANIES,company)+'</select></label><button>Consultar</button></form>'
+    return ('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FORJA | Diagnóstico</title><style>'+CSS+'</style></head><body><aside><div class="brand">FORJA</div><nav>'+nav+'</nav></aside><main><h1>Diagnóstico dos dados</h1><p>'+esc(COMPANIES[company])+'</p>'+switch+'<p class="notice">Ambiente sintético · Protheus somente leitura. Nenhum cálculo ausente é substituído por resultado inventado.</p>'+body+'</main></body></html>')
+
 def handler(datasets,store=None):
     token=secrets.token_urlsafe(32) if store else ""
     lock=RLock()
@@ -316,13 +332,19 @@ def handler(datasets,store=None):
                     self.send_error(403)
                     return
                 company,scenario,sku=field("company"),field("scenario"),field("sku")
-                if company not in datasets or scenario not in SCENARIOS or sku not in datasets[company]["snapshot"]["data"]["products"]:
+                if company not in datasets or scenario not in SCENARIOS or datasets[company]["snapshot"] is None or sku not in datasets[company]["snapshot"]["data"]["products"]:
                     self.send_error(400)
                     return
                 with lock:
                     changes=changes_from_form(datasets[company],field("kind"),field("item"),field("start"),field("end"),field("value"),field("reason"),field("operation"))
                     candidate=merge(store.read(company),changes)
                     refreshed=load_company(company,candidate)
+                    affected="capacity" if field("kind")=="calendar" else "materials"
+                    if refreshed["stages"][affected]["status"]!="calculated":
+                        raise ConfigurationError("Cadastro não salvo: "+refreshed["stages"][affected]["detail"])
+                    for stage in ("normalization","materials","capacity","history","orders"):
+                        if datasets[company]["stages"][stage]["status"]=="calculated" and refreshed["stages"][stage]["status"]!="calculated":
+                            raise ConfigurationError("Cadastro não salvo: "+refreshed["stages"][stage]["detail"])
                     store.save(company,changes)
                     datasets[company]=refreshed
                 self.send_response(303)
@@ -349,7 +371,8 @@ def handler(datasets,store=None):
                 self.send_error(400,"Filtro invalido")
                 return
             sku=q.get("sku",["MP-RES"])[0]
-            if sku not in datasets[company]["snapshot"]["data"]["products"]:
+            snapshot=datasets[company]["snapshot"]
+            if snapshot is not None and sku not in snapshot["data"]["products"]:
                 self.send_error(400,"SKU invalido")
                 return
             with lock:
