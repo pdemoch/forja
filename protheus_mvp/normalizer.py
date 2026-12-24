@@ -199,6 +199,8 @@ def _normalize(profile, database):
                               "lot_multiple":qty(p[param_fields["lot_multiple"]],code+" lote",Decimal("0.000000001"))}
         from procurement import apply_policy
         apply_policy(profile,reader,products)
+        from manufacturing_yield import apply_policy as apply_yield
+        apply_yield(profile,products)
         known_locations = index_unique(reader.rows("NNR",REQUIRED["NNR"]),lambda r:text(r["NNR_CODIGO"],"NNR código"),"NNR")
         require(set(warehouses) <= set(known_locations), "Armazém configurado não existe no cadastro NNR")
         def product(code):

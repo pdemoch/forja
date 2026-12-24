@@ -37,4 +37,6 @@ Entrega: planilha por tabela e fonte FORJA, justificativa por campo, chaves/card
 ## Entregas em validação local após a referência de 208 testes
 - [LOT_INVENTORY.md](protheus_mvp/LOT_INVENTORY.md): FEFO, lotes e qualidade no MRP/triagem, variantes Alfa/Beta. Demos: python -B lot_demo.py empresa_a e empresa_b.
 - [SUPPLIER_PORTFOLIO.md](protheus_mvp/SUPPLIER_PORTFOLIO.md): quatro bancos integrados adicionais com novos SKUs, comparação limitada de fornecedores. Demo: python -B industrial_integrated.py all.
-- 228 testes previstos no conjunto, ainda não confirmados. A seção de estado acima descreve a última evidência confirmada, não a totalidade dos módulos publicados. Sem mudança de frontend.
+- 236 testes previstos no conjunto, ainda não confirmados. A seção de estado acima descreve a última evidência confirmada, não a totalidade dos módulos publicados. Sem mudança de frontend.
+
+- [MANUFACTURING_YIELD.md](protheus_mvp/MANUFACTURING_YIELD.md): rendimento e quantidade bruta/boa no MRP/triagem, demos python -B yield_demo.py empresa_a e empresa_b. Oito testes novos previstos.

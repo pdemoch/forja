@@ -21,6 +21,7 @@ from routing import allocate, preferred_targets, validate_route
 from route_sources import from_rows, routing_fields, routing_mode, operations
 import hourly
 from lot_inventory import pools
+from manufacturing_yield import details as yield_details
 
 ZERO = Decimal(0)
 ONE = timedelta(days=1)
@@ -95,6 +96,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
         if record["included"]:
             supply[actual].append((p["sku"],p["quantity"],p["id"],"new_purchase",None))
     def register(job):
+        job.update(yield_details(products[job["sku"]],job["quantity"]))
         key = job["id"]
         require(key not in jobs,"OP duplicada no cenário: "+key)
         jobs[key] = job
@@ -159,17 +161,17 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                 alt=op["alternatives"][0]
                 key=(alt["resource"],job["start"])
                 if key in calendar:
-                    target_load[key]+=Decimal(hourly.duration(alt,job["quantity"]))
+                    target_load[key]+=Decimal(hourly.duration(alt,job.get("process_quantity",job["quantity"])))
             continue
         if "operations" in route:
-            for res,when,minutes in preferred_targets(route,job["quantity"],job["start"],job["finish"]):
+            for res,when,minutes in preferred_targets(route,job.get("process_quantity",job["quantity"]),job["start"],job["finish"]):
                 if (res,when) in calendar:
                     target_load[res,when]+=minutes
             continue
         key = (route["resource"],job["start"])
         if key not in calendar:
             continue
-        target_load[key] += route["setup_minutes"] + route["minutes_per_unit"]*job["quantity"]
+        target_load[key] += route["setup_minutes"] + route["minutes_per_unit"]*job.get("process_quantity",job["quantity"])
     stock = {sku:r["physical"] for sku,r in data["stock"].items()}
     lot_pools=pools(data)
     backlog = {sku:ZERO for sku in stock}
@@ -217,14 +219,14 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             if not route:
                 reasons.append({"type":"missing_route"})
             elif hourly_mode:
-                assignments,errors=hourly.allocate(route,job["quantity"],d,min(job["finish"],(last+ONE).isoformat()),windows,booked)
+                assignments,errors=hourly.allocate(route,job.get("process_quantity",job["quantity"]),d,min(job["finish"],(last+ONE).isoformat()),windows,booked)
                 reasons.extend(errors)
             elif "operations" in route:
-                assignments,errors=allocate(route,job["quantity"],d,min(job["finish"],(last+ONE).isoformat()),calendar,used)
+                assignments,errors=allocate(route,job.get("process_quantity",job["quantity"]),d,min(job["finish"],(last+ONE).isoformat()),calendar,used)
                 reasons.extend(errors)
             else:
                 key = (route["resource"],d)
-                load = route["setup_minutes"] + route["minutes_per_unit"]*job["quantity"]
+                load = route["setup_minutes"] + route["minutes_per_unit"]*job.get("process_quantity",job["quantity"])
                 if key not in calendar:
                     reasons.append({"type":"missing_calendar","resource":key[0]})
                 elif load>calendar[key]-used[key]:

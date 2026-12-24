@@ -24,3 +24,6 @@ LOT_INVENTORY.md: duas variantes integradas Alfa/Beta (quarentena, validade curt
 
 ## Nova fatia — bancos e seleção de fornecedores
 industrial_integrated.py cria Gama/Delta/Epsilon/Zeta como bancos completos sintéticos derivados dos templates Alfa/Beta, 8 produtos cada e novos fluxos. supplier_portfolio recalcula candidatos e compara custo de novas compras, atraso, OPs bloqueadas e expiração. Testes ainda pendentes; não declarar cobertura setorial universal. Os 12 estudos isolados permanecem. Prioridade de integração seguinte: restrições por pedido, perdas/rendimento, margem/caixa por alternativa e escala.
+
+## Nova fatia — rendimento homogêneo
+MANUFACTURING_YIELD.md: quantidade boa/bruta, perda esperada, múltiplo bruto, BOM e carga de capacidade/reprogramação integradas; preservar SD4 existente. Variantes Alfa/Beta e 8 testes novos previstos, sem evidência de execução. Rendimento por operação, refugo/retrabalho real, coprodutos, conversões, custo por lote e setup de sequência permanecem abertos.

@@ -16,6 +16,7 @@ from planner import plan, working, move_workdays
 from constraints import read_capacity, screen
 from routing import allocate
 import hourly
+from manufacturing_yield import process_quantity
 from supply_scenarios import reuse_pending
 
 ZERO=Decimal(0)
@@ -69,7 +70,7 @@ def recover(snapshot,planning,routes,calendar,include_proposed_purchases=False,s
         actual=defaultdict(lambda:ZERO)
         for link in snapshot["data"]["bom"]:
             if link["parent"]==p["sku"] and link["valid_from"]<=start<=link["valid_to"]:
-                actual[link["component"]]+=link["quantity"]*p["quantity"]
+                actual[link["component"]]+=link["quantity"]*process_quantity(snapshot["data"]["products"][p["sku"]],p["quantity"])
         return bool(actual) and dict(actual)==dict(materials[p["id"]])
     moves=[]
     # Finite: each accepted move adds one passing order and cannot lose one.
@@ -96,16 +97,16 @@ def recover(snapshot,planning,routes,calendar,include_proposed_purchases=False,s
                     start+=ONE
                     continue
                 if windows is not None:
-                    _,errors=hourly.allocate(route,p["quantity"],s,f,windows,{})
+                    _,errors=hourly.allocate(route,process_quantity(item,p["quantity"]),s,f,windows,{})
                     if errors:
                         start+=ONE
                         continue
                 elif "operations" in route:
-                    _,errors=allocate(route,p["quantity"],s,f,calendar,{})
+                    _,errors=allocate(route,process_quantity(item,p["quantity"]),s,f,calendar,{})
                     if errors:
                         start+=ONE
                         continue
-                elif calendar.get((route["resource"],s),ZERO)<route["setup_minutes"]+route["minutes_per_unit"]*p["quantity"]:
+                elif calendar.get((route["resource"],s),ZERO)<route["setup_minutes"]+route["minutes_per_unit"]*process_quantity(item,p["quantity"]):
                     start+=ONE
                     continue
                 if not same_bom(p,s):

@@ -12,6 +12,7 @@ from decimal import Decimal, ROUND_CEILING
 from normalizer import ROOT, ConfigurationError, load_profile, normalize, require
 from procurement import lot_quantity, dates_for_purchase
 from lot_inventory import Pool
+from manufacturing_yield import details as yield_details, process_quantity
 
 ZERO = Decimal(0)
 ONE_DAY = timedelta(days=1)
@@ -117,8 +118,9 @@ def plan(snapshot, basis):
         require(bool(links),"Sem estrutura vigente para OP planejada "+r["id"])
         if finish<=last:
             committed_in[r["sku"],finish].append({"quantity":r["quantity"],"origin":"planned_production","ref":r["id"]})
+        gross_quantity=process_quantity(products[r["sku"]],r["quantity"])
         for link in links:
-            add_gross({"sku":link["component"],"due":r["start"],"quantity":r["quantity"]*link["quantity"]},"planned_parent",r["id"])
+            add_gross({"sku":link["component"],"due":r["start"],"quantity":gross_quantity*link["quantity"]},"planned_parent",r["id"])
     # Requests and pending purchases are deliberately not receipts.
     # Only proposed manufacturing is exploded. Existing OP requirements
     # were already imported as dated SD4 commitments.
@@ -170,6 +172,8 @@ def plan(snapshot, basis):
             }
             proposal.update(minimum_lot=item.get("minimum_lot"),lot_multiple=lot,lot_excess=amount-need,
                             lead_days=item["lead_days"],parameter_source=item.get("lot_policy_source","Cadastro agregado legado; mínimo não informado"))
+            if mode=="manufacture":
+                proposal.update(yield_details(item,amount))
             if mode=="purchase":
                 cycle=dates_for_purchase(item,receipt,earliest_start,basis,move_workdays)
                 proposal["purchase_cycle"]=cycle
@@ -198,8 +202,9 @@ def plan(snapshot, basis):
                 links = [r for r in bom if r["parent"]==sku and parse_day(r["valid_from"])<=structure_day<=parse_day(r["valid_to"])]
                 require(bool(links),"Sem estrutura vigente para fabricar "+sku+" em "+structure_day.isoformat())
                 proposal["bom_reference_date"] = structure_day.isoformat()
+                gross_quantity=process_quantity(item,amount)
                 for link in links:
-                    add_gross({"sku":link["component"],"due":release.isoformat(),"quantity":amount*link["quantity"]},
+                    add_gross({"sku":link["component"],"due":release.isoformat(),"quantity":gross_quantity*link["quantity"]},
                               "proposed_parent",proposal["id"])
         # Three distinct scenarios. The second deliberately includes dependent
         # demand from proposed production; it is not the existing-orders-only case.
@@ -223,7 +228,12 @@ def plan(snapshot, basis):
                 receipts=committed_in[sku,d]
                 base=lot_ledgers["baseline"].step(d.isoformat(),[e for e in receipts if e["origin"]!="planned_production"],[e for e in events if e["origin"] not in ("proposed_parent","planned_parent")])
                 exposure=lot_ledgers["exposure"].step(d.isoformat(),receipts,events)
-                ideal=lot_ledgers["ideal"].step(d.isoformat(),receipts+proposed_in[sku,d],events)
+                ideal_pool=lot_ledgers["ideal"]
+                ideal_pool.step(d.isoformat(),receipts,events)
+                for e in proposed_in[sku,d]:
+                    ideal_pool.receive(e["origin"],e["ref"],e["quantity"],d.isoformat(),e.get("order_id"),e.get("expiry_base"))
+                ideal_pool.serve(d.isoformat())
+                ideal=ideal_pool.net()
             daily.append({"date":d.isoformat(),"existing_demand":existing,"dependent_new_demand":all_demand-existing,
                           "confirmed_receipts":firm,"conditional_receipts":conditional,"planned_receipts":scheduled,"virtual_planned_demand":virtual,"proposed_receipts":suggestions,
                           "baseline":base,"exposure":exposure,"ideal":ideal,
@@ -255,7 +265,7 @@ def plan(snapshot, basis):
             "limitations":["Capacidade infinita; sem sequenciamento ou confirmação de materiais.",
                            "Recebimentos hipotéticos podem exigir datas de início já vencidas.",
                            "Dias úteis significam segunda a sexta, sem feriados ou calendário real.",
-                           "FEFO e validade apenas para SKUs configurados, validade de novos lotes hipotética; sem conversões de unidade ou rendimento. Fornecedor e prazo segmentado dependem de política explícita."]}
+                           "FEFO e validade apenas para SKUs configurados, validade de novos lotes hipotética; rendimento homogêneo opt-in por SKU, sem conversões de unidade, rendimento por operação ou coprodutos. Fornecedor e prazo segmentado dependem de política explícita."]}
 
 def show_report(result):
     print("FORJA | MPS/MRP — necessidades teóricas, não plano viável")
