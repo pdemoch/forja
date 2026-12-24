@@ -487,5 +487,8 @@
     "Todos os campos MVP_ são convenções sintéticas, não campos nativos garantidos.",
     "Tipos e status podem ser customizados por empresa; validar SX3 e regras de negócio na POC.",
     "O saldo SB2 já inclui movimentos históricos; não reaplicar SD1/SD2/SD3."
-  ]
+  ],
+  "planning_schedule": {
+    "day_basis": "weekdays"
+  }
 }
