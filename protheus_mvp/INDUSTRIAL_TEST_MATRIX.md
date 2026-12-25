@@ -54,3 +54,6 @@ INDUSTRIAL_LOSSES.md: OP encerrada conciliada, saída boa, primeira passagem, re
 
 ## Manutenção e setup adicional
 RESOURCE_POLICY.md: parada líquida, calendário bruto/neto, transições por família, reset diário, ausência de atualização em OP bloqueada. 8 testes previstos; execução pendente.
+
+## Estresse operacional
+STRESS_TESTING.md: choques isolados e combinados, plano congelado, quatro screens, perda de OP viável e backlog adicional, sem probabilidades. 8 testes novos previstos.

@@ -62,3 +62,5 @@ Validação 6aba132: 289 testes OK em 25,964 s; manufacturing_cost_demo all (72 
 Validação be88312: 297 testes OK em 24,979 s e document_finance_demo all (72 cenários). Nova entrega [INDUSTRIAL_LOSSES.md](protheus_mvp/INDUSTRIAL_LOSSES.md), demo python -B industrial_loss_demo.py all; 306 testes previstos, ainda não executados. Auditoria de desvios históricos, não ROI realizado nem extração contábil automática.
 
 Nova entrega [RESOURCE_POLICY.md](protheus_mvp/RESOURCE_POLICY.md): manutenção diária e setup sequencial adicional, demo python -B resource_demo.py all. 314 testes previstos desde 297 confirmados (306 após perdas, +8); execução acumulada pendente por opção do usuário.
+
+Nova entrega [STRESS_TESTING.md](protheus_mvp/STRESS_TESTING.md): choque de demanda, fornecedor, máquina e combinado sobre plano congelado, demo python -B stress_demo.py all. 322 testes previstos (297 confirmados, 25 novos acumulados).
