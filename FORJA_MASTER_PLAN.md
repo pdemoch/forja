@@ -128,3 +128,15 @@ Commit testado 7577246: duas execuções de validate_all.py, suíte de 354 teste
 25/12/2026 — Revisão final de contratos: hashes derivados para simulações MPS/forecast/segurança/economia, preservação do perfil base; validação antecipada de choques ponderados; log de validação passa a registrar Git SHA/limpeza, hash do motor, Python e sistema antes/depois (aviso quando corte não comprovado). LOGIC_RELEASE_GATE.md fixa limites e critérios de regressão, handoff e piloto. Quatro testes novos previstos (481 acumulados, 437 confirmados), 42 etapas com modelo. Sem execução local ou alteração de UI nesta rodada.
 
 25/12/2026 — Evidência local recebida: commit 1de8517aea44a6894e32893e9cb916e0b61bdb2e, Windows/Python 3.12.6, árvore limpa e hash do motor invariável, 481 testes em 79,795 s (479 aprovados, 2 falhas de asserção), 41/42 etapas, ambos os testes Ollama real aprovados. Falhas: sequência sintética do percentil tinha incrementos 1,1,2,...,9 em vez de 1..10; fixture mestre original tinha demanda coberta pelo plano existente. Correções mantêm motores intactos: números triangulares com percentil/rank explícito, casos MPS com/sem lacuna adicionada por complemento fictício, reconciliação da necessidade líquida e seleção por SKU não vazia. Um teste adicional previsto (482 acumulados). Regressão integral ainda necessária no novo commit; nenhum dado real de cliente nem UI alterada.
+
+## 25/12/2026 — Gate A aprovado: baseline lógico do MVP local
+
+Evidência: log de execução local fornecido pelo operador, forja-validacao-20261225-152403-087552.log (SHA-256 do arquivo: 157af1242828e219e14b08404600adf924d79e85f1484c0e578ba6f8d015e3a4). O log bruto permanece fora do repositório.
+- Commit testado: 788a1029297ac79cf00c5a708c24b113425cab14. Windows, Python 3.12.6, árvore limpa antes/depois, CORTE DE CODIGO VERIFICADO: True.
+- Hash do motor: 46c8e11a014d8d357b9a8c3c7777fd44c91d17f950bc0640541ee4becdebfbb9 (igual antes/depois).
+- 482/482 testes, 65,298 s; regressão como etapa 66,373 s; 42/42 etapas, soma 167,077 s, zero falhas.
+- Correções do percentil e MPS verificadas, inclusive cenário sem lacuna, cenário com lacuna, seleção por SKU e preservação da fonte.
+- Ollama qwen-otimizado: orquestrador 31,799 s, 1135 tokens de entrada/17 de saída; oráculo 26,062 s, 1171/17. Ambos local_selection, uma chamada por execução. Latências observadas no teste, não SLA.
+- Benchmark sintético: 1006 produtos, 505 linhas de BOM, 90 dias em cada perfil; cálculo MTS 5,783 s, MTO 6,137 s; etapa 12,622 s. Não constitui benchmark de cliente.
+- Congelar motores e contratos neste corte como referência de regressão. Documentação subsequente não é novo teste. Próximo gate: UX/UI no Codex conforme implementation/CODEX_HANDOFF.md; regressão e navegador após alterações.
+- Gate A não é homologação de dados Protheus real, segurança remota, cobertura universal, otimização global ou ROI realizado. Gate B (UX/UI) e Gate C (cliente) permanecem pendentes.
