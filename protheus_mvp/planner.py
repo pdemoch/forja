@@ -75,6 +75,10 @@ def plan(snapshot, basis):
     data = snapshot["data"]
     products,bom = data["products"],data["bom"]
     strategy=snapshot.get("planning_strategy","legacy")
+    master_scope=data.get("mts_master_proposals",[])
+    require(isinstance(master_scope,list) and len(set(master_scope))==len(master_scope) and all(isinstance(k,str) and k in products and products[k]["kind"]=="finished" and products[k]["planning_enabled"] for k in master_scope),"Escopo de prévia mestre inválido")
+    require(not master_scope or strategy=="MTS","Prévia mestre exige MTS")
+    master_scope=set(master_scope)
     order = topological(products,bom)
     by_parent=defaultdict(list)
     for link in bom:
@@ -151,7 +155,7 @@ def plan(snapshot, basis):
                 need=eligible+max(ZERO,safety-pool.stock()) if expiry>=d else ZERO
             if not item["planning_enabled"] or need<=ZERO:
                 continue
-            if strategy=="MTS" and item["kind"]=="finished":
+            if strategy=="MTS" and item["kind"]=="finished" and sku not in master_scope:
                 # PCP owns the finished-goods master schedule. Show gaps,
                 # but do not silently issue competing planned finished OPs.
                 if sku not in mts_gaps:
@@ -180,6 +184,8 @@ def plan(snapshot, basis):
                             lead_days=item["lead_days"],parameter_source=item.get("lot_policy_source","Cadastro agregado legado; mínimo não informado"))
             if mode=="manufacture":
                 proposal.update(yield_details(item,amount))
+                if sku in master_scope:
+                    proposal["master_preview"]=True
             if mode=="purchase":
                 cycle=dates_for_purchase(item,receipt,earliest_start,basis,move_workdays)
                 proposal["purchase_cycle"]=cycle

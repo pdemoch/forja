@@ -1,0 +1,7 @@
+# MPS complementar e sequência de despacho
+
+Prévia explícita de plano mestre em MTS por empresa/corte/profile_hash e lista de acabados elegíveis. planner.plan preserva comportamento legado sem opt-in; na cópia com escopo, usa o mesmo netting, lote, lead, BOM vigente, yield e pegging para gerar propostas adicionais identificadas por master_preview. Não altera OP existente ou plano mestre; datas vencidas continuam bloqueadas na triagem. master_preview.preview pode usar previsão estatística temporária e executa MRP e quatro políticas de compra. Não persiste, publica nem escreve no ERP.
+
+sequence_search compara três regras de despacho somente entre OPs propostas iniciando no mesmo dia: prazo original, agrupamento por SKU e menor carga teórica. Mantém precedência de OP existente e mestre, reusa triagem diária/intradiária, preserva materiais, validade, reservas, calendários, operações e suprimentos. Descarta piora de backlog/serviço e perda de OP existente antes viável. Fronteira limitada; sem APS global, mudança de datas, troca de quantidades ou prova de sequência ótima.
+
+safety_economics.evaluate aceita master_policy opcional para permitir MPS complementar nos candidatos de segurança e mantém referência original. Quando custeio industrial é habilitado, recalcula a trilha em cada candidato. Não publica decisão nem substitui política comercial. Demonstração: python -B master_preview_demo.py. Seis testes novos previstos.

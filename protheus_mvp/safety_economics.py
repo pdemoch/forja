@@ -2,14 +2,16 @@
 import copy
 from normalizer import require, text
 from pipeline import complete
-from dynamic_safety import preview
+from dynamic_safety import propose
+from supply_scenarios import evaluate as replay
+from master_preview import alter as master_alter
 from economic_portfolio import clean_policy, financial_axes, dominates, SCREENS
 import financial
 import financial_advanced
 import cashflow
 from reschedule import passed, no_worse
 
-def evaluate(data, history, policies, finance, economic_policy):
+def evaluate(data, history, policies, finance, economic_policy, master_policy=None):
     require(complete(data), "Pipeline original incompleto")
     s = data["snapshot"]
     require(s["planning_strategy"] == "MTS", "Política econômica de segurança restrita a MTS")
@@ -27,8 +29,7 @@ def evaluate(data, history, policies, finance, economic_policy):
     def append(key, snapshot, analysis, proposal, violations):
         for name in SCREENS:
             screen = analysis["screens"][name]
-            actual = analysis["scenario_snapshot"] if name in ("negotiation_only","negotiation_and_residual_new") else snapshot
-            row = financial_axes(actual, screen, params, cash, advanced, policy, {}, {})
+            row = financial_axes(snapshot, screen, params, cash, advanced, policy, {}, {})
             base = data["analysis"]["screens"][name]
             # A changed safety target may change proposed OP IDs; protect only
             # existing passing orders and per-day service against same policy.
@@ -40,20 +41,24 @@ def evaluate(data, history, policies, finance, economic_policy):
             row["eligible"] = not row["reasons"]
             row.update(id=key+"/"+name, safety_id=key, purchase_policy=name, safety=proposal)
             candidates.append(row)
-    append("reference", s, data["analysis"], {}, [])
+    def calculate(snapshot):
+        if policy["manufacturing_costing"] is not None:
+            snapshot["data"]["manufacturing_cost_trace"]=True
+        return replay(snapshot,data["profile"]["planning_schedule"]["day_basis"],data["routes"],data["calendar"])
+    reference=copy.deepcopy(s)
+    append("reference", reference, calculate(reference), {}, [])
     for option in policies:
         require(isinstance(option, dict) and set(option)=={"id","policy"}, "Candidato de segurança inválido")
         key = text(option["id"], "Identificador")
         require(key not in seen and "/" not in key, "Identificador de política duplicado/inválido")
         seen.add(key)
-        result = preview(data, history, option["policy"])
-        proposal = result["policy"]["items"]
-        changed = copy.deepcopy(s)
+        proposal = propose(s, history, option["policy"])["items"]
+        changed = master_alter(s,master_policy) if master_policy is not None else copy.deepcopy(s)
         for sku, p in proposal.items():
             changed["data"]["products"][sku]["safety_stock"] = p["proposed"]
         violations = [sku for sku,p in proposal.items()
                       if "max_stock" in advanced["items"].get(sku,{}) and p["proposed"] > advanced["items"][sku]["max_stock"]]
-        append(key, changed, result["analysis"], proposal, violations)
+        append(key, changed, calculate(changed), proposal, violations)
     eligible = [c for c in candidates if c["eligible"]]
     frontier = [c["id"] for c in eligible if not any(dominates(other,c) for other in eligible if other is not c)]
     return {"company_id":s["company_id"],"as_of":s["snapshot_date"],"profile_hash":s["profile_hash"],

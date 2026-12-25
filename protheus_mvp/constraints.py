@@ -57,7 +57,8 @@ def read_capacity(profile,database,snapshot):
     """Read fixture routes and calendar; callers may use independent readers."""
     return read_routes(profile,database,snapshot),read_calendar(profile,database)
 
-def screen(snapshot, planning, routes, calendar, include_proposed_purchases=False, shift_windows=None):
+def screen(snapshot, planning, routes, calendar, include_proposed_purchases=False, shift_windows=None, proposed_sequence="due"):
+    require(proposed_sequence in ("due","sku_group","small_load"),"Sequência de propostas inválida")
     require(type(include_proposed_purchases) is bool,"Cenário de compras inválido")
     require(planning["company_id"]==snapshot["company_id"] and planning["profile_hash"]==snapshot["profile_hash"] and
             planning["snapshot_date"]==snapshot["snapshot_date"] and planning["horizon_end"]==snapshot["horizon_end"],
@@ -196,6 +197,21 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
     trace_cost=data.get("manufacturing_cost_trace",False)
     if trace_cost:
         require(service is not None,"Custeio de fabricação exige atendimento por item")
+    def dispatch_key(job):
+        default=(job["priority"],job["finish"],job["id"])
+        if job["origin"]!="proposed" or proposed_sequence=="due":
+            return default
+        if proposed_sequence=="sku_group":
+            return (job["priority"],job["sku"],job["finish"],job["id"])
+        route=routes.get(job["sku"])
+        q=job.get("process_quantity",job["quantity"])
+        if not route:
+            estimate=Decimal("Infinity")
+        elif "operations" in route:
+            estimate=sum((min(a["setup_minutes"]+a["minutes_per_unit"]*q for a in op["alternatives"]) for op in operations(route)),ZERO)
+        else:
+            estimate=route["setup_minutes"]+route["minutes_per_unit"]*q
+        return (job["priority"],estimate,job["finish"],job["id"])
     for d in days:
         # Daily assumption: scheduled receipts are available before demands
         # and starts on the same day; no intraday sequencing is asserted.
@@ -231,7 +247,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                     served = min(stock[sku],r["quantity"])
                     stock[sku] -= served
                 backlog[sku] += r["quantity"]-served
-        for job in sorted(by_start[d],key=lambda j:(j["priority"],j["finish"],j["id"])):
+        for job in sorted(by_start[d],key=dispatch_key):
             route = routes.get(job["sku"])
             required = defaultdict(lambda:ZERO)
             for sku,amount in job["materials"]:

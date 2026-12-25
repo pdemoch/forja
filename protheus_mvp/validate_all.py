@@ -22,6 +22,7 @@ def commands(work,scale_pairs=500,model=None):
         jobs.append((file,[file,"all"]))
     jobs.append(("dynamic_safety",["dynamic_safety_demo.py"]))
     jobs.append(("planning_risk",["planning_risk_demo.py"]))
+    jobs.append(("master_preview",["master_preview_demo.py"]))
     jobs.extend([("cash_zero",["economic_demo.py","empresa_a","--caixa","0"]),
                  ("benefits",["benefits.py","demo"]),
                  ("branches",["branch_demo.py"]),

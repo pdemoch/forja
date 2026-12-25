@@ -17,7 +17,7 @@ from active_workspace import load,financial,economic
 from local_access import Access
 from connectors import read_json
 
-KEYS={"finance","policy","suppliers","transfers","dictionary","stress"}
+KEYS={"finance","policy","suppliers","transfers","dictionary","stress","forecast","lead","weighted_stress"}
 
 def verify_contract(w,inputs):
     require(isinstance(inputs,dict) and bool(inputs) and set(inputs)<=KEYS,"Pacote de premissas inválido")
@@ -35,6 +35,19 @@ def verify_contract(w,inputs):
         from sx3_catalog import audit
         report=audit(w["data"],inputs["dictionary"],w["version"])
         result["dictionary"]={"fingerprint":report["fingerprint"],"counts":report["counts"],"metadata_covered":report["mapping_metadata_covered"]}
+    if "forecast" in inputs:
+        from demand_forecast import evaluate
+        forecast=evaluate(w["data"]["snapshot"],inputs["forecast"])
+        result["forecast"]={"validated_items":len(forecast["items"])}
+    if "lead" in inputs:
+        from supply_uncertainty import lead_times
+        lead=lead_times(w["data"]["snapshot"],inputs["lead"])
+        result["lead"]={"validated_groups":len(lead["groups"])}
+    if "weighted_stress" in inputs:
+        from supply_uncertainty import weighted_risk
+        require("stress" in inputs,"Pesos exigem hipóteses de estresse")
+        weighted=weighted_risk(w["data"],inputs["stress"],inputs["weighted_stress"])
+        result["weighted_stress"]={"status":weighted["status"]}
     if "stress" in inputs:
         from stress_testing import clean
         _,shocks=clean(w["data"],inputs["stress"])

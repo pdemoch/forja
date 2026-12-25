@@ -27,7 +27,7 @@ API="/api/v1"
 COOKIE="forja_session"
 MAX_BODY=65536
 MAX_RESPONSE=2*1024*1024
-CONFIG_KEYS={"version","finance","policy","suppliers","transfers","dictionary","stress","registry"}
+CONFIG_KEYS={"version","finance","policy","suppliers","transfers","dictionary","stress","forecast","lead","weighted_stress","registry"}
 FIN_ROLES={"finance","admin"}
 WEB=Path(__file__).resolve().parent/"web"
 ASSETS={"/":("index.html","text/html; charset=utf-8"),"/assets/forja.css":("forja.css","text/css; charset=utf-8"),"/assets/forja.js":("forja.js","text/javascript; charset=utf-8"),"/assets/mark.svg":("mark.svg","image/svg+xml")}
@@ -187,7 +187,7 @@ class Application:
                 fail(409,"Modelo local não habilitado pelo operador.")
             result=run(w["data"],w["version"],scenario(body),body["question"],role,body.get("sku"),body.get("tasks"),
                        c.get("finance") if role in FIN_ROLES else None,c.get("dictionary") if role=="admin" else None,c.get("stress"),
-                       self.model if body.get("use_model") else None)
+                       self.model if body.get("use_model") else None,forecast_raw=c.get("forecast"),lead_raw=c.get("lead"),weighted_stress=c.get("weighted_stress"))
             RunLog(self.root/company/"web_runs.sqlite").record(actor,result)
             return result
         if method=="GET" and path==API+"/financial":
