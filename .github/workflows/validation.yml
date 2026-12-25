@@ -7,12 +7,12 @@ permissions:
   contents: read
 jobs:
   validation:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
         working-directory: protheus_mvp
-        shell: pwsh
+        shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,9 +25,9 @@ jobs:
       - name: Report regression failures
         if: always()
         run: |
-          if (Test-Path ci-validation.log) {
-            Select-String -Path ci-validation.log -Pattern '^FAIL:','^ERROR:','^Ran [0-9]+ tests','^FAILED','^RESULTADO','etapas passaram' -Context 0,12
-          }
+          if [ -f ci-validation.log ]; then
+            grep -E -A 12 '^FAIL:|^ERROR:|^Ran [0-9]+ tests|^FAILED|^RESULTADO|etapas passaram' ci-validation.log || true
+          fi
       - name: Preserve full synthetic validation log
         if: always()
         uses: actions/upload-artifact@v4
