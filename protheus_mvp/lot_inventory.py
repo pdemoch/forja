@@ -128,7 +128,8 @@ class Pool:
     def available(self,when,min_days=0):
         cutoff=(date.fromisoformat(when)+timedelta(days=min_days)).isoformat()
         return sum((x["remaining"] for x in self.lots if x["expiry"]>=cutoff),ZERO)
-    def take(self,q,when,ref,min_days=0):
+    def take(self,q,when,ref,min_days=0,reserved=None):
+        reserved=reserved or {}
         cutoff=(date.fromisoformat(when)+timedelta(days=min_days)).isoformat()
         left=q
         for x in sorted(self.lots,key=lambda x:(x["expiry"],x["id"])):
@@ -136,7 +137,11 @@ class Pool:
                 break
             if x["expiry"]<cutoff or not x["remaining"]:
                 continue
-            amount=min(left,x["remaining"])
+            free=x["remaining"]-reserved.get(x["id"],ZERO)
+            require(free>=ZERO,"Reserva de lote excede saldo")
+            amount=min(left,free)
+            if not amount:
+                continue
             x["remaining"]-=amount
             left-=amount
             self.events.append({"type":"consume","sku":self.sku,"lot":x["id"],"date":when,"quantity":amount,"ref":ref,"origin":x["origin"]})

@@ -14,8 +14,9 @@ def parse_policy(profile,data):
     raw=profile.get("commercial_service")
     if raw is None:
         return
-    require(isinstance(raw,dict) and set(raw)=={"default","orders","source"},"Política comercial inválida")
+    require(isinstance(raw,dict) and {"default","orders","source"}<=set(raw)<={"default","orders","source","reserve_future_mandatory"},"Política comercial inválida")
     require(isinstance(raw["orders"],dict),"Política por pedido inválida")
+    require(type(raw.get("reserve_future_mandatory",False)) is bool,"Reserva futura inválida")
     def rule(x):
         require(isinstance(x,dict) and set(x)=={"priority","mandatory","max_late_days","min_remaining_days"},"Regra comercial incompleta")
         require(type(x["mandatory"]) is bool,"Obrigatoriedade inválida")
@@ -29,7 +30,7 @@ def parse_policy(profile,data):
     tracked=data.get("lot_control",{}).get("policy",{})
     for key,sku in ids.items():
         require(not overrides.get(key,default)["min_remaining_days"] or sku in tracked,"Shelf por pedido exige controle de lote: "+key)
-    data["commercial_service"]={"default":default,"orders":overrides,"source":text(raw["source"],"Fonte da política comercial")}
+    data["commercial_service"]={"default":default,"orders":overrides,"source":text(raw["source"],"Fonte da política comercial"),**({"reserve_future_mandatory":True} if raw.get("reserve_future_mandatory") else {})}
 
 def requirements(snapshot):
     data=snapshot["data"]
@@ -73,6 +74,47 @@ class Queue:
         self.first=snapshot["snapshot_date"]
         self.events=[]
         self.daily=[]
+        self.reserve_future=snapshot["data"]["commercial_service"].get("reserve_future_mandatory",False)
+        self.reserved={}
+        self.reserved_lots={}
+        self.reservation_trace=[]
+    def reserve(self,when,stock,pools):
+        """Protect currently available supply for future mandatory items.
+
+        No future receipts are credited. This is intentionally conservative,
+        and no stock is moved or shipped before the order becomes active.
+        """
+        self.reserved={}
+        self.reserved_lots={}
+        if not self.reserve_future:
+            return
+        future=[r for r in self.rows if r["mandatory"] and r["active_date"]>when and r["remaining"]]
+        trace=[]
+        for r in sorted(future,key=lambda x:(x["priority"],x["deadline"],x["active_date"],-x["min_remaining_days"],x["id"])):
+            sku=r["sku"]
+            needed=r["remaining"]
+            total=ZERO
+            allocations=[]
+            if sku in pools:
+                cutoff=(date.fromisoformat(r["active_date"])+timedelta(days=r["min_remaining_days"])).isoformat()
+                held=self.reserved_lots.setdefault(sku,{})
+                for lot in sorted(pools[sku].lots,key=lambda x:(x["expiry"],x["id"])):
+                    if lot["expiry"]<cutoff:
+                        continue
+                    amount=min(needed-total,lot["remaining"]-held.get(lot["id"],ZERO))
+                    if amount>ZERO:
+                        held[lot["id"]]=held.get(lot["id"],ZERO)+amount
+                        allocations.append({"lot":lot["id"],"quantity":amount})
+                        total+=amount
+                    if total==needed:
+                        break
+            else:
+                total=min(needed,stock[sku]-self.reserved.get(sku,ZERO))
+            self.reserved[sku]=self.reserved.get(sku,ZERO)+total
+            trace.append({"id":r["id"],"sku":sku,"due":r["due"],"quantity":total,"uncovered_current_stock":needed-total,"lots":allocations})
+        self.reservation_trace.append({"date":when,"items":trace})
+    def available_for_production(self,sku,stock):
+        return stock[sku]-self.reserved.get(sku,ZERO)
     def day(self,when,stock,pools):
         active=[r for r in self.rows if r["active_date"]<=when]
         # A balance already past its deadline at the cutoff is already late;
@@ -80,22 +122,30 @@ class Queue:
         for r in active:
             if r["deadline"] is not None and r["deadline"]<when and r["missed_deadline"] is None:
                 r["missed_deadline"]=r["remaining"]
+        self.reserved={}
+        self.reserved_lots={}
+        reserved_today=False
         for r in sorted(active,key=lambda x:(x["kind"]!="firm_sales",not x["mandatory"],x["priority"],x["deadline"] or x["due"],x["due"],-x["min_remaining_days"],x["id"])):
+            if self.reserve_future and not r["mandatory"] and not reserved_today:
+                self.reserve(when,stock,pools)
+                reserved_today=True
             if not r["remaining"]:
                 continue
             sku=r["sku"]
             if sku in pools:
                 pool=pools[sku]
-                used=pool.take(r["remaining"],when,r["id"],r["min_remaining_days"])
+                used=pool.take(r["remaining"],when,r["id"],r["min_remaining_days"],reserved=self.reserved_lots.get(sku,{}))
                 stock[sku]=pool.stock()
             else:
-                used=min(stock[sku],r["remaining"])
+                used=min(self.available_for_production(sku,stock),r["remaining"])
                 stock[sku]-=used
             if used:
                 r["remaining"]-=used
                 if r["deadline"] is not None and when<=r["deadline"]:
                     r["on_time"]+=used
                 self.events.append({"id":r["id"],"order_id":r["order_id"],"kind":r["kind"],"sku":sku,"quantity":used,"date":when,"original_due":r["due"]})
+        if self.reserve_future and not reserved_today:
+            self.reserve(when,stock,pools)
         for r in active:
             if r["deadline"]==when and r["missed_deadline"] is None:
                 r["missed_deadline"]=r["remaining"]
@@ -115,7 +165,7 @@ class Queue:
         violations=[{"id":r["id"],"sku":r["sku"],"deadline":r["deadline"],"quantity":r["missed_deadline"]} for r in rows if r["mandatory"] and r["missed_deadline"]]
         pending=[r["id"] for r in rows if r["mandatory"] and r["deadline_status"]=="not_evaluated" and r["remaining"]]
         return {"orders":rows,"events":self.events,"daily":self.daily,"mandatory_violations":violations,"mandatory_pending_beyond_horizon":pending,
-                "eligible":not violations and not pending}
+                "eligible":not violations and not pending,**({"future_reservations":self.reservation_trace,"reservation_policy":"current_stock_only"} if self.reserve_future else {})}
 
 def no_worse(before,after):
     a,b=before.get("commercial_service"),after.get("commercial_service")

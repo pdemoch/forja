@@ -257,9 +257,10 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                     reasons.append({"type":"capacity_shortage","resource":key[0],"needed_minutes":load,
                                     "available_minutes":calendar[key]-used[key]})
             for sku,amount in sorted(required.items()):
-                if stock[sku]<amount:
+                free=service.available_for_production(sku,stock) if service is not None else stock[sku]
+                if free<amount:
                     reasons.append({"type":"material_shortage","sku":sku,"required":amount,
-                                    "available":stock[sku],"shortage":amount-stock[sku]})
+                                    "available":free,"shortage":amount-free,**({"reserved_future_mandatory":stock[sku]-free} if free!=stock[sku] else {})})
             if reasons:
                 results[job["id"]] = {"status":"blocked","reasons":reasons}
                 continue
@@ -267,7 +268,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                 if trace_cost:
                     material_issues.append({"op":job["id"],"sku":sku,"quantity":amount,"date":d})
                 if sku in lot_pools:
-                    require(lot_pools[sku].take(amount,d,job["id"])==amount,"Consumo de OP não reconciliado")
+                    require(lot_pools[sku].take(amount,d,job["id"],reserved=service.reserved_lots.get(sku,{}) if service is not None else None)==amount,"Consumo de OP não reconciliado")
                     stock[sku]=lot_pools[sku].stock()
                 else:
                     stock[sku] -= amount
