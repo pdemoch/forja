@@ -33,6 +33,10 @@ def reuse_pending(snapshot, basis, allow_advance=True):
     remaining={r["id"]:r["quantity"] for r in pending}
     require(len(remaining)==len(pending),"Pedidos pendentes duplicados")
     allocations=[]
+    pending_by_sku=defaultdict(list)
+    for r in sorted(pending,key=lambda r:(r['due'],r['id'])):
+        if first<=r['due']<=last:
+            pending_by_sku[r['sku']].append(r)
     for p in sorted(original["proposals"],key=lambda p:(p["need_date"],p["sku"],p["id"])):
         if p["kind"]!="purchase":
             continue
@@ -40,8 +44,7 @@ def reuse_pending(snapshot, basis, allow_advance=True):
         if not first<=target<=last:
             continue
         need=p["quantity"]
-        options=sorted((r for r in pending if r["sku"]==p["sku"] and first<=r["due"]<=last and (allow_advance or r["due"]<=target)),
-                       key=lambda r:(r["due"],r["id"]))
+        options=(r for r in pending_by_sku[p["sku"]] if (allow_advance or r["due"]<=target) and remaining[r["id"]]>ZERO)
         for r in options:
             amount=min(need,remaining[r["id"]])
             if amount<=ZERO:

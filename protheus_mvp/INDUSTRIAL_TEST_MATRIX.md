@@ -57,3 +57,6 @@ RESOURCE_POLICY.md: parada líquida, calendário bruto/neto, transições por fa
 
 ## Estresse operacional
 STRESS_TESTING.md: choques isolados e combinados, plano congelado, quatro screens, perda de OP viável e backlog adicional, sem probabilidades. 8 testes novos previstos.
+
+## Escala
+SCALE.md: 12 pares adicionais na regressão, 500 pares/1006 SKUs por empresa no benchmark configurável, carga compartilhada, invariantes e equivalência determinística. 5 testes previstos, medição de escala pendente.

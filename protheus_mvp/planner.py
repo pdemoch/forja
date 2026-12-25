@@ -4,6 +4,7 @@ Infinite capacity, lot multiples, date-based netting and multilevel BOM.
 Proposed receipts are hypothetical, never ERP orders or confirmed supply.
 """
 import argparse
+import heapq
 import json
 from collections import defaultdict
 from datetime import date, timedelta
@@ -50,16 +51,16 @@ def topological(products, bom):
         if child not in children[parent]:
             children[parent].add(child)
             indegree[child] += 1
-    ready = sorted(s for s,v in indegree.items() if not v)
+    ready = [s for s,v in indegree.items() if not v]
+    heapq.heapify(ready)
     result = []
     while ready:
-        sku = ready.pop(0)
+        sku = heapq.heappop(ready)
         result.append(sku)
         for child in sorted(children[sku]):
             indegree[child] -= 1
             if indegree[child] == 0:
-                ready.append(child)
-        ready.sort()
+                heapq.heappush(ready,child)
     require(len(result)==len(products),"Ciclo de estrutura de produtos no horizonte")
     return result
 
@@ -75,6 +76,10 @@ def plan(snapshot, basis):
     products,bom = data["products"],data["bom"]
     strategy=snapshot.get("planning_strategy","legacy")
     order = topological(products,bom)
+    by_parent=defaultdict(list)
+    for link in bom:
+        by_parent[link['parent']].append(link)
+    mts_gaps=set()
     gross = defaultdict(list)
     committed_in = defaultdict(list)
     proposed_in = defaultdict(list)
@@ -114,7 +119,7 @@ def plan(snapshot, basis):
         if start>last:
             continue
         require(start>=first,"OP planejada com início vencido; revisar antes de explodir: "+r["id"])
-        links=[x for x in bom if x["parent"]==r["sku"] and parse_day(x["valid_from"])<=start<=parse_day(x["valid_to"])]
+        links=[x for x in by_parent[r["sku"]] if parse_day(x["valid_from"])<=start<=parse_day(x["valid_to"])]
         require(bool(links),"Sem estrutura vigente para OP planejada "+r["id"])
         if finish<=last:
             committed_in[r["sku"],finish].append({"quantity":r["quantity"],"origin":"planned_production","ref":r["id"]})
@@ -149,7 +154,8 @@ def plan(snapshot, basis):
             if strategy=="MTS" and item["kind"]=="finished":
                 # PCP owns the finished-goods master schedule. Show gaps,
                 # but do not silently issue competing planned finished OPs.
-                if not any(a["type"]=="mts_master_schedule_gap" and a["sku"]==sku for a in alerts):
+                if sku not in mts_gaps:
+                    mts_gaps.add(sku)
                     alerts.append({"type":"mts_master_schedule_gap","sku":sku,"date":d.isoformat(),"ref":"revisar plano mestre"})
                 continue
             lot = item["lot_multiple"]
@@ -199,7 +205,7 @@ def plan(snapshot, basis):
                 # For past-due starts the horizon snapshot is the earliest
                 # available BOM reference; this is provisional, not a valid OP.
                 structure_day = max(first,release)
-                links = [r for r in bom if r["parent"]==sku and parse_day(r["valid_from"])<=structure_day<=parse_day(r["valid_to"])]
+                links = [r for r in by_parent[sku] if parse_day(r["valid_from"])<=structure_day<=parse_day(r["valid_to"])]
                 require(bool(links),"Sem estrutura vigente para fabricar "+sku+" em "+structure_day.isoformat())
                 proposal["bom_reference_date"] = structure_day.isoformat()
                 gross_quantity=process_quantity(item,amount)

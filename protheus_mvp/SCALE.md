@@ -1,0 +1,5 @@
+# Banco de escala e otimização conservadora
+scale_demo.py constrói SQLite completo a partir de Alfa/Beta com N pares PA/MP adicionais, BOM, saldo, pedidos de venda, previsão, PC pendente, roteiro compartilhado e plano mestre MTS. 500 pares = 1006 SKUs por empresa e horizonte de 90 dias; até 2500 pares (5006 SKUs). Recurso compartilhado induz restrição; não simula todas as topologias industriais nem todas as políticas opt-in. Mede tempo de construção e cálculo completo, tamanho DB, propostas, alocações, OPs bloqueadas e SKUs em atraso. Não afirma SLA ou desempenho antes de executar. Cálculo usa índices de BOM por pai, heap topológico (ordem lexical preservada), set de alertas MTS e índice de PCs por SKU, sem mudar regras de alocação. Teste pequeno de 12 pares para regressão; benchmark grande é separado. Não somar unidades heterogêneas. Sem memória medida, concorrência, Oracle/API real ou busca econômica combinatória em escala.
+    python -B scale_demo.py all --pares 500
+    python -B -m unittest discover -v
+5 testes novos previstos; 332 desde 297 confirmados. Medir antes de definir meta de desempenho e ajustar armazenamento do ledger diário.

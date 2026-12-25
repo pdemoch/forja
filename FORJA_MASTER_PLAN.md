@@ -73,3 +73,5 @@ Revisão da fatia comercial: conciliação explícita dos eventos de atendimento
 25/12/2026: STRESS_TESTING.md: teste determinístico de estresse sobre plano congelado, quatro políticas de compras, atrasos, previsão e paradas, backlog/OPs perdidas/pior caso por SKU. 8 novos testes previstos, 322 acumulados. Não é risco probabilístico, reotimização nem caixa sob choque.
 
 25/12/2026: ACTIVE_WORKSPACE.md: arquivo local_inputs versionado e verificado, recálculo fixado à versão ativa, bloqueio de desatualização e integridade, acesso a motores financeiros com cadastros preservados. 5 novos testes previstos (327 totais). Política econômica ainda não versionada/publicada automaticamente; interface e autenticação não integradas. Ajuste estático do teste MTO de estresse (compara demanda efetiva, não coluna informativa de previsão).
+
+25/12/2026: SCALE.md: gerador SQLite com até 5006 SKUs, demanda/BOM/PC/OP/roteiros, benchmark real a executar, otimizações conservadoras de MRP e negociação. 5 novos testes previstos (332 totais). Sem garantia de desempenho industrial antes de medição; combinações econômicas em escala e memória ainda pendentes.
