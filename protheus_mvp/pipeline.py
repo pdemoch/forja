@@ -51,6 +51,8 @@ def requirements(profile):
         from procurement import HISTORY_SC1,HISTORY_SC7
         result["SC1"].update(HISTORY_SC1)
         result["SC7"].update(HISTORY_SC7)
+    from fiscal_sources import requirements as fiscal_requirements
+    result.update(fiscal_requirements(profile))
     from unit_conversion import Converter,extra_fields
     conversion=Converter(profile)
     require(set(conversion.tables)<=set(result),"Fonte de conversão não habilitada no pipeline")
@@ -108,6 +110,18 @@ def run_pipeline(profile,database,entries=(),local=None):
             skipped(k,"A normalização obrigatória falhou.")
         return out
     out["snapshot"]=snap
+    if profile.get("fiscal_extract") is not None:
+        # Fiscal reconciliation is independent: preserve the operational plan
+        # on missing/invalid fiscal data, but block document-based economics.
+        try:
+            from fiscal_sources import read as read_fiscal
+            raw,report,audit=read_fiscal(profile,database,snap)
+            snap["data"]["mapped_fiscal_extract"]=raw
+            snap["data"]["mapped_fiscal_status"]="reconciled"
+            out["fiscal_extract"]={"status":"reconciled","orders":len(report["orders"]),"invoices":report["invoices"],"titles":report["title_count"],"sources":audit}
+        except EXPECTED as exc:
+            snap["data"]["mapped_fiscal_status"]="blocked"
+            out["fiscal_extract"]={"status":"blocked","detail":str(exc)}
     local=empty_routing() if local is None else local
     out["local_routing"]=local
     # Forecast and resource data are separate. A calendar failure must not

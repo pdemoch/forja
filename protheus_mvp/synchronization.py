@@ -85,6 +85,10 @@ def summary(data):
             if "lot_events" in r:
                 out["scenarios"][key]["lot_events"]=r["lot_events"]
                 out["scenarios"][key]["lot_opening_exclusions"]=r["lot_opening_exclusions"]
+    if "fiscal_extract" in data:
+        out["fiscal_extract"]=data["fiscal_extract"]
+        if data["fiscal_extract"]["status"]=="reconciled":
+            out["fiscal_extract_sha256"]=sha(data["snapshot"]["data"]["mapped_fiscal_extract"])
     return json.loads(canonical(out))
 
 class Registry:

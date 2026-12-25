@@ -29,6 +29,10 @@ def installments(rows):
     return sorted(result)
 
 def clean(snapshot,raw,manufacturing,cash):
+    mapped=snapshot["data"].get("mapped_fiscal_status")
+    if mapped is not None:
+        require(mapped=="reconciled" and raw is not None,"Extração fiscal mapeada bloqueada ou financeiro por documento ausente")
+        require("fiscal_reconciliation" not in raw,"Não misture extrato fiscal mapeado com extrato avulso")
     if raw is None:
         return None
     require(manufacturing is not None and cash is not None,"Financeiro por documento exige custeio industrial e caixa")
@@ -65,9 +69,9 @@ def clean(snapshot,raw,manufacturing,cash):
         require(date.fromisoformat(x["issued"]).isoformat()<snapshot["snapshot_date"],"Título de abertura precisa preceder corte")
         text(x["source"],"Evidência título")
     fiscal=None
-    if "fiscal_reconciliation" in raw:
+    if mapped is not None or "fiscal_reconciliation" in raw:
         from fiscal_reconciliation import reconcile,verify_opening
-        fiscal=reconcile(snapshot,raw["fiscal_reconciliation"])
+        fiscal=reconcile(snapshot,snapshot["data"]["mapped_fiscal_extract"] if mapped is not None else raw["fiscal_reconciliation"])
         verify_opening(fiscal,cash,raw["opening_titles"])
     return {"source":text(raw["source"],"Fonte conciliação"),"purchases":pc,"sales":pv,"opening_titles":raw["opening_titles"],"fiscal_reconciliation":fiscal}
 
