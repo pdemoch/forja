@@ -1,0 +1,205 @@
+"""Bounded joint supplier / transfer / purchase-policy economic replay.
+
+No scalar profit objective: standard contribution, purchase commitments,
+projected expiry, operating cash and service are separate comparable axes.
+"""
+import copy
+import itertools
+from collections import defaultdict
+from datetime import date,timedelta
+from decimal import Decimal
+
+import cashflow
+import financial
+import financial_advanced
+import supplier_portfolio as supplier
+import transfer_portfolio as transfer
+from normalizer import require,qty,text
+from pipeline import run_pipeline,complete
+from supply_scenarios import evaluate as replay
+from reschedule import no_worse
+from commercial_service import eligible as service_eligible
+
+ZERO=Decimal(0)
+SCREENS=("confirmed_only","new_purchases_only","negotiation_only","negotiation_and_residual_new")
+MAX_CANDIDATES=64
+MINIMIZE=("purchase_commitment","transfer_cost","expiry_reference","disposal_cost","storage_cost","capital_cost",
+          "minimum_opening_funding","tail_payments")
+MAXIMIZE=("firm_contribution","forecast_contribution","net_cash_firm")
+
+def clean_policy(snapshot,raw):
+    require(isinstance(raw,dict) and set(raw)=={"source","minimum_cash","max_candidates","disposal","supplier_payment_days"},"Política econômica incompleta")
+    source=text(raw["source"],"Origem da política econômica")
+    limit=raw["max_candidates"]
+    require(type(limit) is int and 4<=limit<=MAX_CANDIDATES,"Limite de candidatos inválido")
+    floor=qty(raw["minimum_cash"],"Caixa mínimo diário")
+    require(isinstance(raw["disposal"],dict) and isinstance(raw["supplier_payment_days"],dict),"Custos ou condições inválidos")
+    disposal={}
+    tracked=snapshot["data"].get("lot_control",{}).get("policy",{})
+    for sku,x in raw["disposal"].items():
+        require(sku in tracked and isinstance(x,dict) and set(x)=={"unit","unit_cost","payment_days","source"},"Política de descarte inválida: "+sku)
+        require(x["unit"]==snapshot["data"]["products"][sku]["unit"],"Unidade de descarte divergente")
+        disposal[sku]={"unit_cost":qty(x["unit_cost"],"Custo de descarte"),"payment_days":cashflow.term(x["payment_days"],"Prazo de descarte"),"source":text(x["source"],"Origem descarte")}
+    terms={}
+    for sku,rows in raw["supplier_payment_days"].items():
+        require(isinstance(rows,dict),"Condições de fornecedor inválidas")
+        terms[sku]={k:cashflow.term(v,"Prazo cotação") for k,v in rows.items()}
+    return {"source":source,"limit":limit,"floor":floor,"disposal":disposal,"terms":terms}
+
+def disposal_events(screen,policy):
+    events=[]
+    missing=set()
+    for sku,rows in sorted(screen.get("lot_events",{}).items()):
+        for i,e in enumerate(rows):
+            if e["type"]!="expiry" or not e["quantity"]:
+                continue
+            p=policy.get(sku)
+            if p is None:
+                missing.add(sku)
+                continue
+            due=(date.fromisoformat(e["date"])+timedelta(days=p["payment_days"])).isoformat()
+            events.append({"id":"disposal/"+sku+"/"+str(i),"sku":sku,"kind":"expiry_disposal","date":due,
+                           "operational_date":e["date"],"direction":"out","quantity":e["quantity"],"amount":e["quantity"]*p["unit_cost"],"source":p["source"]})
+    return events,sorted(missing)
+
+def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,terms):
+    metrics=financial.scenario_metrics(screen,screen["conditional_receipts"],params)
+    fulfilled=cashflow.fulfillments(snapshot,screen)
+    contribution={}
+    for name in ("firm_sales","forecast_sales"):
+        contribution[name]=financial.value_amounts(financial.amounts(x for x in fulfilled if x["kind"]==name),params,("sale_net_price","variable_unit_cost"))
+    expiry={sku:sum((e["quantity"] for e in events if e["type"]=="expiry"),ZERO) for sku,events in screen.get("lot_events",{}).items()}
+    book=financial.value_amounts(expiry,params,("stock_unit_cost",))
+    outflows,missing_disposal=disposal_events(screen,policy["disposal"])
+    cash=cashflow.cash_scenario(snapshot,screen,params,cash_policy,new_purchase_terms=terms,extra_outflows=outflows)
+    carry=financial_advanced.evaluate_screen(screen,params,advanced)
+    new=ZERO
+    missing_new=[]
+    for x in screen["purchase_scenario"]:
+        if not x["included"]:
+            continue
+        sku=x["sku"]
+        price=choices[sku]["unit_cost"] if sku in choices else params.get(sku,{}).get("purchase_unit_cost")
+        if price is None:
+            missing_new.append(sku)
+        else:
+            new+=x["quantity"]*price
+    negotiated=metrics["negotiated_purchase"]["value"]
+    # Confirmed orders are identical in all candidates and stay in cash;
+    # procurement axis is the incremental included new + negotiated balance.
+    vals={"purchase_commitment":None if missing_new or negotiated is None else new+negotiated,
+          "transfer_cost":sum((x["cost"] for x in screen.get("transfer_receipts",[])),ZERO),
+          "expiry_reference":book["value"],"disposal_cost":None if missing_disposal else sum((x["amount"] for x in outflows),ZERO),
+          "storage_cost":carry["storage_cost"]["value"],"capital_cost":carry["capital_cost"]["value"],
+          "firm_contribution":contribution["firm_sales"]["value"],"forecast_contribution":contribution["forecast_sales"]["value"],
+          "minimum_opening_funding":cash["minimum_opening_funding_firm"],"tail_payments":cash["after_horizon"]["out"],"net_cash_firm":cash["net_firm"]}
+    reasons=[]
+    if missing_disposal:
+        reasons.append({"type":"missing_disposal_cost","skus":missing_disposal})
+    if not cash["primary_complete"] or cash_policy["opening_cash"] is None:
+        reasons.append({"type":"cash_incomplete","missing":cash["missing"]})
+    if any(v is None for v in vals.values()):
+        reasons.append({"type":"economic_axis_missing","axes":[k for k,v in vals.items() if v is None]})
+    minimum=None
+    if cash["primary_complete"] and cash_policy["opening_cash"] is not None and not missing_disposal:
+        minimum=min([cash_policy["opening_cash"]]+[d["firm_cash_balance"] for d in cash["daily"]])
+        if minimum<policy["floor"]:
+            reasons.append({"type":"cash_floor","minimum":minimum,"required":policy["floor"]})
+    if not service_eligible(screen):
+        reasons.append({"type":"mandatory_service"})
+    target=defaultdict(lambda:ZERO)
+    for x in screen["purchase_scenario"]:
+        target[x["sku"]]+=x["quantity"]
+    for sku,x in choices.items():
+        if target[sku]>x["capacity"]:
+            reasons.append({"type":"supplier_capacity","sku":sku,"required":target[sku],"maximum":x["capacity"]})
+    return {"axes":vals,"eligible":not reasons,"reasons":reasons,"min_cash":minimum,
+            "cash":cash,"new_purchase_commitment":None if missing_new else new,"negotiated_commitment":negotiated,
+            "expiry_by_sku":expiry,"disposal_events":outflows,"missing_disposal":missing_disposal,
+            "ending_stock_value":metrics["ending_stock"]["value"],"ending_backlog":screen["inventory"][-1]["commercial_backlog"],
+            "blocked_fixed":sorted(x["id"] for x in screen["orders"] if x["origin"]!="proposed" and x["status"]=="blocked"),
+            "screen":screen}
+
+def dominates(a,b):
+    if not a["eligible"] or not b["eligible"]:
+        return False
+    if not set(a["blocked_fixed"])<=set(b["blocked_fixed"]) or not no_worse(b["screen"],a["screen"]):
+        return False
+    pairs=[(a["axes"][k],b["axes"][k]) for k in MINIMIZE]+[(b["axes"][k],a["axes"][k]) for k in MAXIMIZE]
+    return all(x<=y for x,y in pairs) and (any(x<y for x,y in pairs) or set(a["blocked_fixed"])<set(b["blocked_fixed"]))
+
+def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=None):
+    original=run_pipeline(profile,database)
+    require(complete(original),"Pipeline original incompleto")
+    snap=original["snapshot"]
+    inputs=financial.validate_inputs(finance,snap)
+    params=inputs["items"]
+    cash_policy=cashflow.inputs(finance.get("cashflow"),snap)
+    advanced=financial_advanced.assumptions(finance.get("advanced"),snap)
+    require(cash_policy is not None and advanced is not None,"Informe condições de caixa e armazenagem/capital")
+    policy=clean_policy(snap,policy_raw)
+    combinations=[{}]
+    if supplier_raw is not None:
+        _,options,_=supplier.parse(snap,supplier_raw)
+        require(set(policy["terms"])==set(options),"Condições de cotação incompletas")
+        for sku,rows in options.items():
+            require(set(policy["terms"][sku])=={x["id"] for x in rows},"Prazo de cotação ausente ou desconhecido: "+sku)
+        combinations.extend(dict(zip(options,rows)) for rows in itertools.product(*(options[k] for k in options)))
+    else:
+        require(not policy["terms"],"Condições de cotação sem alternativas")
+    transfers=[("no_transfer",[])]
+    if transfer_raw is not None:
+        _,_,transfers=transfer.parse(profile,snap,transfer_raw)
+    require(len(combinations)*len(transfers)*len(SCREENS)<=policy["limit"],"Combinações econômicas excedem limite; reduza o escopo")
+    candidates=[]
+    for choices in combinations:
+        p=copy.deepcopy(profile)
+        identity={sku:x["id"] for sku,x in choices.items()}
+        if choices:
+            items=p.setdefault("supply_parameters",{"items":{}})["items"]
+            for sku,x in choices.items():
+                items[sku]=x["policy"]
+                if x["shelf"] is not None:
+                    p["lot_control"]["items"][sku]["new_shelf_days"]=x["shelf"]
+            d=run_pipeline(p,database)
+        else:
+            d=original
+        if not complete(d):
+            candidates.append({"supplier_choices":identity,"status":"blocked","stages":d["stages"]})
+            continue
+        for k in ("production","planned_production","confirmed_receipts","pending_purchases","purchase_requests","demand","stock","bom","commercial_service"):
+            require(snap["data"].get(k)==d["snapshot"]["data"].get(k),"Carteira ou base alterada: "+k)
+        terms={sku:{"unit_cost":x["unit_cost"],"purchase_days":policy["terms"][sku][x["id"]],"source":x["policy"]["source"]} for sku,x in choices.items()}
+        for tid,moves in transfers:
+            altered=transfer.replay_snapshot(d["snapshot"],moves)
+            a=replay(altered,p["planning_schedule"]["day_basis"],d["routes"],d["calendar"])
+            for name in SCREENS:
+                s=a["screens"][name]
+                m=financial_axes(altered,s,params,cash_policy,advanced,policy,choices,terms)
+                candidates.append({"id":len(candidates),"status":"calculated","supplier_choices":identity,"transfer":tid,"scenario":name,"metrics":m})
+    eligible=[x for x in candidates if x["status"]=="calculated" and x["metrics"]["eligible"]]
+    frontier=[x["id"] for x in eligible if not any(dominates(y["metrics"],x["metrics"]) for y in eligible if y["id"]!=x["id"])]
+    return {"company":snap["company_id"],"as_of":snap["snapshot_date"],"source":policy["source"],"synthetic":inputs["synthetic"],"minimum_cash":policy["floor"],
+            "candidates":candidates,"frontier":frontier,"status":"comparison_available" if eligible else "no_candidate_meets_constraints",
+            "limitations":["Busca limitada sobre fornecedores, transferências e quatro políticas de compras; não é ótimo global.",
+                           "Contribuição a custo variável de referência; não revaloriza CMV por lote ou incorpora variação de preço da cotação na margem. Não somar os eixos como lucro.",
+                           "Descarte hipotético no vencimento projetado; saldo final e exclusões iniciais não são baixa. Vencimento na origem excluída não projetado.",
+                           "Caixa operacional parcial usa prazos homologados, pagamentos de transferência/descarte e títulos de abertura; previsão não financia restrição de caixa.",
+                           "Piso diário no horizonte; cauda de pagamentos exibida, sem garantia de liquidez pós-horizonte. Estoque de segurança não é reserva física.",
+                           "Não comprar é a política sem compras novas, não autorização de cancelar carteira existente. Atendimento não é faturamento confirmado."]}
+
+def show(r):
+    print("FORJA | DECISÃO ECONÔMICA INTEGRADA |",r["company"],r["as_of"],"|",r["source"],"| fictício:",r["synthetic"])
+    print("Piso diário de caixa:",financial.money(r["minimum_cash"]))
+    for c in r["candidates"]:
+        if c["status"]!="calculated":
+            print("BLOQUEADO",c["supplier_choices"],c["stages"])
+            continue
+        m=c["metrics"]
+        print(c["id"],c["supplier_choices"],c["transfer"],c["scenario"],"| elegível:",m["eligible"],"| caixa mínimo:",financial.money(m["min_cash"]))
+        print(" ",{k:financial.money(v) for k,v in m["axes"].items()})
+        if m["reasons"]:
+            print("  RESTRIÇÕES:",m["reasons"])
+    print("FRONTEIRA:",r["frontier"],"|",r["status"])
+    for line in r["limitations"]:
+        print("-",line)

@@ -36,3 +36,6 @@ UNIT_CONVERSION.md: duas fontes equivalentes por empresa Alfa/Beta (base e unida
 
 ## Transferência interna
 TRANSFER_PORTFOLIO.md: variantes Alfa/Beta, lote liberado em armazém excluído, retenção, bloqueio de qualidade, chegada após lead, validade original, custo e replay dos motores. Oito testes previstos; multi-filial, disponibilidade por local elegível e demanda da origem ainda pendentes.
+
+## Comparação econômica conjunta
+ECONOMIC_PORTFOLIO.md: até 36 combinações na demo de cada Alfa/Beta; preço/termo de novas compras sem reprecificação de carteira, custo de transferência/descarte no caixa, piso firme e dados ausentes bloqueiam seleção, fronteira econômica sem soma indevida de métricas. 8 testes previstos, não executados. Custeio por lote, margem real, multi-filial e risco permanecem pendentes.

@@ -50,3 +50,5 @@ Revisão da trilha comercial: 247 testes previstos (11 novos desde 236 confirmad
 Validação 14aa700: 247 testes OK (25,624 s) e quatro demos de compromissos comerciais. Nova entrega [UNIT_CONVERSION.md](protheus_mvp/UNIT_CONVERSION.md), demo python -B unit_demo.py all, 257 testes previstos, ainda não executados.
 
 Validação b04c710: 257 testes OK em 24,453 s, unit_demo all equivalente em Alfa/Beta. Nova entrega [TRANSFER_PORTFOLIO.md](protheus_mvp/TRANSFER_PORTFOLIO.md), demo python -B transfer_demo.py all; 265 testes previstos. Transferência condicional na mesma filial, não multi-filial.
+
+Validação 8acdaa0: 265 testes OK em 19,991 s; transfer_demo all executado. Nova entrega [ECONOMIC_PORTFOLIO.md](protheus_mvp/ECONOMIC_PORTFOLIO.md), comparação conjunta de alternativas e piso de caixa, demo python -B economic_demo.py all. 273 testes previstos, ainda não executados.

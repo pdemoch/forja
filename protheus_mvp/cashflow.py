@@ -157,7 +157,7 @@ def fulfillments(snapshot,screen):
     require(expected==date.fromisoformat(last)+ONE,"Horizonte incompleto")
     return output
 
-def cash_scenario(snapshot,screen,params,policy):
+def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_outflows=()):
     first,last=snapshot["snapshot_date"],snapshot["horizon_end"]
     events=[]
     missing=[]
@@ -191,7 +191,20 @@ def cash_scenario(snapshot,screen,params,policy):
             events.append({"id":r["id"],"sku":r["sku"],"kind":"internal_transfer","date":r["payment_date"],"operational_date":first,"direction":"out","quantity":r["quantity"],"amount":r["cost"],"source":r["source"]})
     for r in screen["purchase_scenario"]:
         if r["included"]:
-            event("new_purchase",r["id"],r["sku"],r["quantity"],r["conditional_arrival"],"out","purchase_unit_cost","purchase_days")
+            override=(new_purchase_terms or {}).get(r["sku"])
+            if override is None:
+                event("new_purchase",r["id"],r["sku"],r["quantity"],r["conditional_arrival"],"out","purchase_unit_cost","purchase_days")
+            else:
+                due=(date.fromisoformat(r["conditional_arrival"])+timedelta(days=term(override["purchase_days"],"Prazo da cotação"))).isoformat()
+                events.append({"id":r["id"],"sku":r["sku"],"kind":"new_purchase","date":due,"operational_date":r["conditional_arrival"],"direction":"out",
+                               "quantity":r["quantity"],"amount":r["quantity"]*qty(override["unit_cost"],"Custo da cotação"),"source":text(override["source"],"Cotação")})
+    seen_extra=set()
+    for r in extra_outflows:
+        require(set(r)=={"id","sku","kind","date","operational_date","direction","quantity","amount","source"} and r["kind"]=="expiry_disposal" and r["direction"]=="out","Despesa incremental inválida")
+        require(r["id"] not in seen_extra and first<=r["operational_date"]<=last and r["date"]>=r["operational_date"],"Despesa incremental duplicada ou fora do corte")
+        seen_extra.add(r["id"])
+        require(r["quantity"]>ZERO and r["amount"]>=ZERO,"Quantidade/custo incremental inválido")
+        events.append(dict(r))
     for r in fulfillments(snapshot,screen):
         event(r["kind"],r.get("id",r["original_due"]),r["sku"],r["quantity"],r["date"],"in","sale_net_price","receipt_days")
     for r in screen["orders"]:
