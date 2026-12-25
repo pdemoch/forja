@@ -4,10 +4,12 @@
 
 Plataforma especializada exclusivamente em indústrias que usam Protheus. Não substitui o ERP, não é uma fábrica genérica de agentes e não exige IA para calcular o planejamento. Recomenda o que produzir e comprar, quanto, quando, por quê, quais ordens revisar e qual impacto operacional e econômico é esperado, respeitando restrições e aprovação humana.
 
-## Estado de desenvolvimento
-Referência de regressão confirmada pelo usuário: commit 46aef5b, 208 testes OK em 15,549 s, 12 estudos adversos executados. Duas empresas com bancos integrados (Alfa MTS, Beta MTO), quatro perfis industriais adicionais ainda em laboratório isolado (Gama alimentos, Delta farmacêutica, Epsilon química, Zeta componentes). Não há dados reais nem POC realizada. Interface atual é bancada técnica descartável; design final depois dos motores.
-
-Implementados e testados em dados fictícios: normalização por perfil, MPS/MRP multinível, revisão de OP/PC, negociação, triagem de materiais e capacidade diária/intradiária, alternativas limitadas, conectores CSV/SQLite, Oracle/SQL Server/API com testes simulados, sincronização versionada, finanças, caixa parcial, CCC histórico, excedentes, benefícios/ROI, lote mínimo e ciclo SC→PC→entrega. Trade-off lote/validade/qualidade existe em laboratório; integrar à decisão operacional, ampliar casos e fechar lacunas antes da IA. Ver a especificação e matriz para os limites exatos.
+## Estado de desenvolvimento — 25/12/2026
+Última regressão efetivamente confirmada: **297 testes OK em 24,979 s**, commit be88312, 72 cenários documentais. Após esse marco, novas fatias publicadas e ainda não executadas; **354 testes previstos**. Alfa/Beta (MTS/MTO) e Gama/Delta/Epsilon/Zeta são seis bancos industriais sintéticos integrados. Nenhum dado real ou POC. 
+Motores validados no escopo sintético até be88312: normalização, conectores simulados e sincronização, MRP/triagem, negociação, economia e caixa, lote/validade/qualidade, rendimento, serviço, UM, fornecedores, transferências internas, custeio multinível, margem por item e condições documentais. Após validação: auditoria de perdas, manutenção/setup diário, estresse congelado, workspace ativo, banco de escala, Oráculo com base inicial, acesso CLI, comparação de duas filiais e recuperação condicional; aguardar execução acumulada. Não é otimização global nem sistema homologado. 
+Validação acumulada: [VALIDATION.md](protheus_mvp/VALIDATION.md), comando único no diretório protheus_mvp:
+    python -B validate_all.py
+Para Codex: [FORJA_SPECS.md](FORJA_SPECS.md), [FORJA_MASTER_PLAN.md](FORJA_MASTER_PLAN.md), [AGENTS.md](AGENTS.md), [matriz industrial](protheus_mvp/INDUSTRIAL_TEST_MATRIX.md). Front-end atual é bancada descartável. UI comercial, integração fiscal, segurança web, corpus completo, integração econômica de rede/recuperação e pacote POC seguem pendentes.
 
 ## Executar (Windows CMD, Python 3.10+)
     cd protheus_mvp
@@ -74,3 +76,5 @@ Nova entrega [ORACLE_LOCAL.md](protheus_mvp/ORACLE_LOCAL.md): base inicial TOTVS
 Nova entrega [BRANCH_NETWORK.md](protheus_mvp/BRANCH_NETWORK.md): dois planejamentos independentes com transferência rastreada e proteção do cedente, demo python -B branch_demo.py. 345 testes previstos, não executados; rede global e fiscal ainda abertas.
 
 Nova entrega [QUALITY_RECOVERY.md](protheus_mvp/QUALITY_RECOVERY.md): recuperação condicional de quarentena com capacidade reservada, refugo e validade, demo python -B quality_recovery_demo.py all. 351 testes previstos, execução acumulada pendente.
+
+[VALIDATION.md](protheus_mvp/VALIDATION.md): executor único validate_all.py, 354 testes previstos; sem execução nesta rodada.

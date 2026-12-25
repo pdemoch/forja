@@ -7,3 +7,6 @@ Leia README.md, FORJA_SPECS.md, FORJA_MASTER_PLAN.md e protheus_mvp/INDUSTRIAL_T
 - Antes da IA, integrar restrições e trade-offs ao MRP/APS/finanças, ampliar bancos e testes. Antes da POC, preparar produto funcional com dados sintéticos, conexão/perfil/diagnóstico, segurança, UI e pacote de implantação. POC configura/homologa, não desenvolve motor.
 - Front-end atual é bancada descartável; não gastar esforço de design até os motores. UI final português, centrada em decisão, visões CEO/COO/CFO/CTO e identidade FORJA. Testes de navegador reais.
 - Atualize documentação e matriz de requisitos com cada novo contrato: campo, por quê, chave/cardinalidade, UM, fonte, vigência, impacto da ausência, exemplo e responsável. Ao final consolidar planilha, diagramas e apresentação.
+
+## Rodada acumulada de 25/12/2026
+Usuário pediu avançar em blocos e testar tudo no final. Consulte VALIDATION.md e execute python -B validate_all.py quando for o gate de validação; não confundir testes previstos (354) com último log (297 aprovados). Priorize fechar lacunas e corrigir falhas; não iniciar interface comercial antes da estabilidade dos motores. Mantenha a separação entre documentação normativa, evidência confirmada e implementações pendentes. Para Ollama, não instalar ou alterar modelos: --modelo é opcional e --exigir-modelo impede fallback silencioso durante validação.

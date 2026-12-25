@@ -197,8 +197,10 @@ def main():
     p.add_argument("--memoria",type=Path)
     p.add_argument("--financeiro",type=Path)
     p.add_argument("--modelo")
+    p.add_argument("--exigir-modelo",action="store_true",help="Falhar se a seleção local não for confirmada")
     args=p.parse_args()
     try:
+        require(not args.exigir_modelo or args.modelo is not None,"Informe o modelo para exigir seleção")
         if args.demo:
             require(args.company in ("empresa_a","empresa_b") and args.raiz is None and args.financeiro is None and args.memoria is None,"Demonstração isolada inválida")
             from strategy_demo import build_strategy
@@ -206,7 +208,9 @@ def main():
             with tempfile.TemporaryDirectory() as tmp:
                 path=Path(tmp)/"fixture.sqlite"
                 profile=build_strategy(args.company,path)
-                show(answer(run_pipeline(profile,path),args.cenario,args.question,args.sku,model=args.modelo))
+                r=answer(run_pipeline(profile,path),args.cenario,args.question,args.sku,model=args.modelo)
+                show(r)
+                require(not args.exigir_modelo or r["metrics"]["status"]=="local_selection","Modelo local não validado; houve fallback")
             return
         require(args.raiz is not None and args.acessos is not None and args.usuario is not None,"Modo ativo exige raiz, acessos e usuário")
         from local_access import Access
@@ -217,13 +221,15 @@ def main():
         print("VERSÃO ATIVA:",w["version"])
         memory=Memory(args.memoria) if args.memoria else None
         sku=args.sku
-        if sku is None and memory and tokens(args.question)&{"mesmo","esse","essa","este","esta"}:
+        explicit=any(re.search(r"(?<![\w-])"+re.escape(k)+r"(?![\w-])",args.question,re.I) for k in w["data"]["snapshot"]["data"]["products"])
+        if sku is None and not explicit and memory and tokens(args.question)&{"mesmo","esse","essa","este","esta"}:
             sku=memory.previous(actor["user"],args.company,w["version"])
         report=financial(w,read_json(args.financeiro)) if args.financeiro else None
         r=answer(w["data"],args.cenario,args.question,sku,report,args.modelo)
         if memory:
             memory.record(actor["user"],args.company,w["version"],r)
         show(r)
+        require(not args.exigir_modelo or r["metrics"]["status"]=="local_selection","Modelo local não validado; houve fallback")
     except (ConfigurationError,ValueError,KeyError,TypeError,OSError,sqlite3.Error) as exc:
         p.exit(2,"BLOQUEADO: "+str(exc)+"\n")
 if __name__=="__main__":

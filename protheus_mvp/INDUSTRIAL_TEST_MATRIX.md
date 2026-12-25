@@ -63,3 +63,6 @@ SCALE.md: 12 pares adicionais na regressão, 500 pares/1006 SKUs por empresa no 
 
 ## Rede de filiais
 BRANCH_NETWORK.md: duas filiais fictícias, retirada e chegada rastreada, limite por lote/retencao, não deteriorar origem, elegibilidade e custo proxy. 5 testes previstos, execução pendente.
+
+## Recuperação e validação acumulada
+QUALITY_RECOVERY.md: lote bloqueado, entrada/boa/refugo, capacidade, validade, custo incremental e zero recuperação; 6 testes previstos. ORACLE_LOCAL.md: busca, seleção, fallback, escopo e autenticação; 8 previstos. ACTIVE_WORKSPACE.md: 5 previstos. VALIDATION.md: executor de suíte/demos e log, 3 testes previstos. Total acumulado 354 previstos; 297 confirmados. Não houve execução nesta rodada.
