@@ -56,3 +56,5 @@ Validação 8acdaa0: 265 testes OK em 19,991 s; transfer_demo all executado. Nov
 Validação b178191: 273 testes OK (30,491 s), economic_demo all e Alfa sem caixa executados (108 combinações; fronteira vazia com caixa zero). Nova entrega [LOT_COSTING.md](protheus_mvp/LOT_COSTING.md), demo python -B lot_cost_demo.py all, 281 testes previstos, ainda não executados. Valoração por lote é projetada e não CMV real.
 
 Validação 13505dc: 281 testes OK em 31,990 s e lot_cost_demo all (72 cenários). Nova entrega [MANUFACTURING_COSTING.md](protheus_mvp/MANUFACTURING_COSTING.md), demo python -B manufacturing_cost_demo.py all, 289 testes previstos, ainda não executados. Custeio multinível e margem por item projetados; não contabilidade real.
+
+Validação 6aba132: 289 testes OK em 25,964 s; manufacturing_cost_demo all (72 cenários). Nova entrega [DOCUMENT_FINANCE.md](protheus_mvp/DOCUMENT_FINANCE.md), demo python -B document_finance_demo.py all; 297 testes previstos, não executados. Preço e parcelas por documento, conciliação de receita firme projetada e caixa; não é conciliação fiscal automática.

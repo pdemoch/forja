@@ -157,7 +157,7 @@ def fulfillments(snapshot,screen):
     require(expected==date.fromisoformat(last)+ONE,"Horizonte incompleto")
     return output
 
-def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_outflows=()):
+def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_outflows=(),document_terms=None):
     first,last=snapshot["snapshot_date"],snapshot["horizon_end"]
     events=[]
     missing=[]
@@ -177,14 +177,23 @@ def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_ou
         due=(date.fromisoformat(when)+timedelta(days=p[term_field])).isoformat()
         events.append({"id":ref,"sku":sku,"kind":kind,"date":due,"operational_date":when,"direction":direction,
                        "quantity":amount,"amount":amount*rates[rate_field],"source":rates["source"]+" | "+p["source"]})
+    if document_terms is not None:
+        import document_finance as docs
+        docs.validate_allocations(document_terms,snapshot["data"]["confirmed_receipts"]+screen["conditional_receipts"])
     for r in snapshot["data"]["confirmed_receipts"]:
         if first<=r["due"]<=last:
-            event("confirmed_purchase",r["id"],r["sku"],r["quantity"],r["due"],"out","purchase_unit_cost","purchase_days")
+            if document_terms is not None:
+                events.extend(docs.events("confirmed_purchase",r,docs.purchase(document_terms,r),r["due"],"out"))
+            else:
+                event("confirmed_purchase",r["id"],r["sku"],r["quantity"],r["due"],"out","purchase_unit_cost","purchase_days")
         elif r["due"]<first and r["quantity"]:
             missing.append({"kind":"confirmed_purchase","ref":r["id"],"sku":r["sku"],"quantity":r["quantity"],"fields":["revised_receipt_date"]})
     for r in screen["conditional_receipts"]:
         if first<=r["due"]<=last:
-            event("negotiated_purchase",r["id"],r["sku"],r["quantity"],r["due"],"out","purchase_unit_cost","purchase_days")
+            if document_terms is not None:
+                events.extend(docs.events("negotiated_purchase",r,docs.purchase(document_terms,r),r["due"],"out"))
+            else:
+                event("negotiated_purchase",r["id"],r["sku"],r["quantity"],r["due"],"out","purchase_unit_cost","purchase_days")
     for r in screen.get("transfer_receipts",[]):
         require(r["cost"]>=ZERO and r["payment_date"]>=first,"Custo/pagamento de transferência inválido")
         if r["cost"]:
@@ -206,7 +215,10 @@ def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_ou
         require(r["quantity"]>ZERO and r["amount"]>=ZERO,"Quantidade/custo incremental inválido")
         events.append(dict(r))
     for r in fulfillments(snapshot,screen):
-        event(r["kind"],r.get("id",r["original_due"]),r["sku"],r["quantity"],r["date"],"in","sale_net_price","receipt_days")
+        if document_terms is not None and r["kind"]=="firm_sales":
+            events.extend(docs.events("firm_sales",r,docs.sale(document_terms,r),r["date"],"in"))
+        else:
+            event(r["kind"],r.get("id",r["original_due"]),r["sku"],r["quantity"],r["date"],"in","sale_net_price","receipt_days")
     for r in screen["orders"]:
         if r["status"]=="passes_fixed_date_screen" and first<=r["start"]<=last:
             # Conversion excludes purchased materials and non-cash allocations.
@@ -215,7 +227,12 @@ def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_ou
     if policy["opening_events"] is None:
         missing.append({"kind":"opening_title","ref":None,"sku":None,"quantity":None,"fields":["opening_events"]})
     else:
-        events.extend(policy["opening_events"])
+        for row in policy["opening_events"]:
+            if document_terms is not None:
+                title=document_terms["opening_titles"][row["id"]]
+                events.append({**row,"document_id":title["document"],"installment":title["installment"],"source":row["source"]+" | "+title["source"]})
+            else:
+                events.append(row)
     # Forecast receipts are separate; primary balance excludes them.
     # The second sensitivity includes them, never treats them as firm cash.
     by_day=defaultdict(lambda:defaultdict(lambda:ZERO))

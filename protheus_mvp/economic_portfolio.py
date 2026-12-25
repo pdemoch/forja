@@ -14,6 +14,7 @@ import financial
 import financial_advanced
 import lot_costing
 import manufacturing_costing
+import document_finance as docs
 import supplier_portfolio as supplier
 import transfer_portfolio as transfer
 from normalizer import require,qty,text
@@ -29,8 +30,8 @@ MINIMIZE=("purchase_commitment","transfer_cost","expiry_reference","disposal_cos
           "minimum_opening_funding","tail_payments")
 MAXIMIZE=("firm_contribution","forecast_contribution","net_cash_firm")
 
-def clean_policy(snapshot,raw):
-    require(isinstance(raw,dict) and {"source","minimum_cash","max_candidates","disposal","supplier_payment_days"}<=set(raw)<={"source","minimum_cash","max_candidates","disposal","supplier_payment_days","lot_costing","manufacturing_costing"},"Política econômica incompleta")
+def clean_policy(snapshot,raw,cash_policy=None):
+    require(isinstance(raw,dict) and {"source","minimum_cash","max_candidates","disposal","supplier_payment_days"}<=set(raw)<={"source","minimum_cash","max_candidates","disposal","supplier_payment_days","lot_costing","manufacturing_costing","document_finance"},"Política econômica incompleta")
     source=text(raw["source"],"Origem da política econômica")
     limit=raw["max_candidates"]
     require(type(limit) is int and 4<=limit<=MAX_CANDIDATES,"Limite de candidatos inválido")
@@ -47,7 +48,8 @@ def clean_policy(snapshot,raw):
         require(isinstance(rows,dict),"Condições de fornecedor inválidas")
         terms[sku]={k:cashflow.term(v,"Prazo cotação") for k,v in rows.items()}
     lots=lot_costing.clean(snapshot,raw.get("lot_costing"))
-    return {"source":source,"limit":limit,"floor":floor,"disposal":disposal,"terms":terms,"lot_costing":lots,"manufacturing_costing":manufacturing_costing.clean(snapshot,raw.get("manufacturing_costing"),lots)}
+    manufacturing=manufacturing_costing.clean(snapshot,raw.get("manufacturing_costing"),lots)
+    return {"source":source,"limit":limit,"floor":floor,"disposal":disposal,"terms":terms,"lot_costing":lots,"manufacturing_costing":manufacturing,"document_finance":docs.clean(snapshot,raw.get("document_finance"),manufacturing,cash_policy)}
 
 def disposal_events(screen,policy):
     events=[]
@@ -74,7 +76,8 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
     expiry={sku:sum((e["quantity"] for e in events if e["type"]=="expiry"),ZERO) for sku,events in screen.get("lot_events",{}).items()}
     book=financial.value_amounts(expiry,params,("stock_unit_cost",))
     outflows,missing_disposal=disposal_events(screen,policy["disposal"])
-    cash=cashflow.cash_scenario(snapshot,screen,params,cash_policy,new_purchase_terms=terms,extra_outflows=outflows)
+    document_terms=policy.get("document_finance")
+    cash=cashflow.cash_scenario(snapshot,screen,params,cash_policy,new_purchase_terms=terms,extra_outflows=outflows,document_terms=document_terms)
     carry=financial_advanced.evaluate_screen(screen,params,advanced)
     new=ZERO
     missing_new=[]
@@ -87,7 +90,7 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
             missing_new.append(sku)
         else:
             new+=x["quantity"]*price
-    negotiated=metrics["negotiated_purchase"]["value"]
+    negotiated=metrics["negotiated_purchase"]["value"] if document_terms is None else sum((docs.money(x["quantity"]*docs.purchase(document_terms,x)["rate"]) for x in screen["conditional_receipts"]),ZERO)
     # Confirmed orders are identical in all candidates and stay in cash;
     # procurement axis is the incremental included new + negotiated balance.
     vals={"purchase_commitment":None if missing_new or negotiated is None else new+negotiated,
@@ -99,14 +102,16 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
     reasons=[]
     lot_values=None
     if policy.get("lot_costing") is not None:
-        lot_values=lot_costing.value(snapshot,screen,params,policy["lot_costing"],terms)
+        lot_values=lot_costing.value(snapshot,screen,params,policy["lot_costing"],terms,document_terms)
         vals["expiry_lot_value"]=lot_values["values"]["expired"]
         if not lot_values["complete"]:
             reasons.append({"type":"lot_cost_incomplete","missing":lot_values["missing"]})
     manufacturing=None
     if policy.get("manufacturing_costing") is not None:
-        manufacturing=manufacturing_costing.evaluate(snapshot,screen,params,policy["manufacturing_costing"],policy["lot_costing"],terms)
+        manufacturing=manufacturing_costing.evaluate(snapshot,screen,params,policy["manufacturing_costing"],policy["lot_costing"],terms,document_terms)
         vals["expiry_manufacturing_value"]=manufacturing["values"]["expiry"]
+        if document_terms is not None:
+            require(sum((x["amount"] for x in cash["events"] if x["kind"]=="firm_sales"),ZERO)==manufacturing["summary"]["firm_sales"]["revenue"],"Receita firme não concilia com parcelas de caixa")
         vals["firm_gross_margin"]=manufacturing["summary"]["firm_sales"]["gross_margin"]
         vals["forecast_gross_margin"]=manufacturing["summary"]["forecast_sales"]["gross_margin"]
         if not manufacturing["complete"]:
@@ -161,7 +166,7 @@ def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=
     cash_policy=cashflow.inputs(finance.get("cashflow"),snap)
     advanced=financial_advanced.assumptions(finance.get("advanced"),snap)
     require(cash_policy is not None and advanced is not None,"Informe condições de caixa e armazenagem/capital")
-    policy=clean_policy(snap,policy_raw)
+    policy=clean_policy(snap,policy_raw,cash_policy)
     combinations=[{}]
     if supplier_raw is not None:
         _,options,_=supplier.parse(snap,supplier_raw)
@@ -209,7 +214,7 @@ def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=
             "candidates":candidates,"frontier":frontier,"status":"comparison_available" if eligible else "no_candidate_meets_constraints",
             "limitations":["Busca limitada sobre fornecedores, transferências e quatro políticas de compras; não é ótimo global.",
                            "Contribuição a custo variável de referência; não revaloriza CMV por lote ou incorpora variação de preço da cotação na margem. Não somar os eixos como lucro.",
-                           "Custeio industrial opcional acumula materiais e conversão, margem bruta projetada substitui contribuição padrão na fronteira; caixa não é recalculado por preço de item.",
+                           "Custeio industrial opcional acumula materiais e conversão; margem bruta projetada substitui contribuição padrão. Com document_finance, receita firme e parcelas de caixa usam preço por item; sem ele, caixa por SKU.",
                            "Custeio por lote opcional usa valor de origem e cotação apenas para novas compras; substitui eixo de baixa padrão na fronteira, não recalcula margem de produção.",
                            "Descarte hipotético no vencimento projetado; saldo final e exclusões iniciais não são baixa. Vencimento na origem excluída não projetado.",
                            "Caixa operacional parcial usa prazos homologados, pagamentos de transferência/descarte e títulos de abertura; previsão não financia restrição de caixa.",

@@ -73,7 +73,7 @@ def combine(values):
     values=list(values)
     return None if any(x is None for x in values) else sum(values,ZERO)
 
-def evaluate(snapshot,screen,params,policy,lot_policy,terms):
+def evaluate(snapshot,screen,params,policy,lot_policy,terms,document_terms=None):
     data=snapshot["data"]
     first,last=snapshot["snapshot_date"],snapshot["horizon_end"]
     require("material_issues" in screen and "commercial_service" in screen,"Trilha de custeio ausente")
@@ -106,7 +106,12 @@ def evaluate(snapshot,screen,params,policy,lot_policy,terms):
         receipts[when].append((sku,key[1],q,p,origin,src))
     for origin,rows in (("confirmed_receipts",data["confirmed_receipts"]),("conditional_receipts",screen["conditional_receipts"])):
         for x in rows:
-            p,src=rate(x["sku"],"purchase_unit_cost")
+            if document_terms is not None:
+                from document_finance import purchase
+                doc=purchase(document_terms,x)
+                p,src=doc["rate"],doc["source"]
+            else:
+                p,src=rate(x["sku"],"purchase_unit_cost")
             schedule(x["sku"],origin,x["id"],x["quantity"],x["due"],p,src)
     for x in screen.get("transfer_receipts",[]):
         p=lot_policy["opening"].get((x["sku"],x["source_lot"]),{})

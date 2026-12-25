@@ -45,3 +45,6 @@ LOT_COSTING.md: custo de abertura por lote, novas compras por cotação, carteir
 
 ## Custeio industrial multinível
 MANUFACTURING_COSTING.md: trilha de consumo por OP, FEFO/FIFO, custo propagado do PI ao PA, WIP das OPs simuladas, margem bruta por pedido, precisão em centavos, conservação e custos ausentes. 8 testes previstos, execução pendente. Não substitui contabilidade real.
+
+## Financeiro por documento
+DOCUMENT_FINANCE.md: PC/PV por item com parcelas, preço de PC original, receita firme conciliada com caixa e custo industrial, título anterior único, saldo não faturado declarado, centavos e limite de alocação. Oito novos testes previstos; não executados. Integração fiscal automática pendente.

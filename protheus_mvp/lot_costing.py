@@ -36,7 +36,7 @@ def clean(snapshot,raw):
         prod[sku]=rate(sku,x)
     return {"source":text(raw["source"],"Fonte da política"),"opening":opening,"production":prod}
 
-def value(snapshot,screen,params,policy,new_terms):
+def value(snapshot,screen,params,policy,new_terms,document_terms=None):
     data=snapshot["data"]
     tracked=data["lot_control"]["policy"]
     first,last=snapshot["snapshot_date"],snapshot["horizon_end"]
@@ -51,10 +51,15 @@ def value(snapshot,screen,params,policy,new_terms):
     def purchase_rate(sku):
         p=params.get(sku,{})
         return {"rate":p["purchase_unit_cost"],"source":p["source"]+" | referência da carteira"} if "purchase_unit_cost" in p else None
+    def existing_rate(x):
+        if document_terms is None:
+            return purchase_rate(x["sku"])
+        from document_finance import purchase
+        return purchase(document_terms,x)
     for x in data["confirmed_receipts"]:
-        add(x["sku"],"confirmed_receipts",x["id"],x["quantity"],x["due"],purchase_rate(x["sku"]))
+        add(x["sku"],"confirmed_receipts",x["id"],x["quantity"],x["due"],existing_rate(x))
     for x in screen["conditional_receipts"]:
-        add(x["sku"],"conditional_receipts",x["id"],x["quantity"],x["due"],purchase_rate(x["sku"]))
+        add(x["sku"],"conditional_receipts",x["id"],x["quantity"],x["due"],existing_rate(x))
     require(screen.get("transfer_receipts",[])==data.get("transfer_receipts",[]),"Transferência divergente no custeio")
     for x in screen.get("transfer_receipts",[]):
         add(x["sku"],"transfer_receipts",x["id"],x["quantity"],x["due"],policy["opening"].get((x["sku"],x["source_lot"])))
