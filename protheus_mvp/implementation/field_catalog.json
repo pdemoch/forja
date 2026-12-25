@@ -1,0 +1,1251 @@
+{
+  "SB1": {
+    "module": "Cadastro / MRP",
+    "owner": "PCP / cadastro",
+    "grain": "Produto por empresa e filial lógica",
+    "absence": "Sem produto, unidade ou parâmetro válido, cálculo bloqueado.",
+    "fields": {
+      "B1_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B1_COD": {
+        "purpose": "Identidade SKU",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B1_DESC": {
+        "purpose": "Descrição produto",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B1_TIPO": {
+        "purpose": "Tipo de produto",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B1_UM": {
+        "purpose": "Unidade base",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B1_PE": {
+        "purpose": "Prazo parametrizado",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "B1_EMIN": {
+        "purpose": "Parâmetro de segurança",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "B1_LOTE": {
+        "purpose": "Parâmetro de lote",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "B1_LE": {
+        "purpose": "Parâmetro de lote alternativo",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "B1_MRP": {
+        "purpose": "Elegibilidade para planejamento",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SB2": {
+    "module": "Estoque / MRP",
+    "owner": "Logística",
+    "grain": "Produto + armazém por filial",
+    "absence": "Saldo incorreto compromete ruptura e disponibilidade.",
+    "fields": {
+      "B2_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B2_COD": {
+        "purpose": "SKU do saldo",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B2_LOCAL": {
+        "purpose": "Armazém",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B2_QATU": {
+        "purpose": "Saldo físico",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "B2_QEMP": {
+        "purpose": "Empenho informativo; não descontar duas vezes",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "B2_RESERVA": {
+        "purpose": "Reserva informativa",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SG1": {
+    "module": "BOM / MRP",
+    "owner": "Engenharia / PCP",
+    "grain": "Pai + componente + vigência por filial",
+    "absence": "Sem estrutura válida, explosão bloqueada.",
+    "fields": {
+      "G1_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "G1_COD": {
+        "purpose": "SKU pai",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "G1_COMP": {
+        "purpose": "SKU componente",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "G1_QUANT": {
+        "purpose": "Consumo por unidade do pai",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "G1_INI": {
+        "purpose": "Início vigência BOM",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "G1_FIM": {
+        "purpose": "Fim vigência BOM",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SC2": {
+    "module": "Produção",
+    "owner": "PCP",
+    "grain": "Número + item + sequência por filial",
+    "absence": "Não duplicar OP nem saldo apontado.",
+    "fields": {
+      "C2_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C2_NUM": {
+        "purpose": "Número OP",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C2_ITEM": {
+        "purpose": "Item OP",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C2_SEQUEN": {
+        "purpose": "Sequência OP",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C2_PRODUTO": {
+        "purpose": "SKU da OP",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C2_LOCAL": {
+        "purpose": "Local OP",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C2_QUANT": {
+        "purpose": "Quantidade original OP",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "C2_QUJE": {
+        "purpose": "Quantidade já apontada",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "C2_DATPRI": {
+        "purpose": "Data inicial OP",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C2_DATPRF": {
+        "purpose": "Data final OP",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "MVP_STATUS": {
+        "purpose": "Status lógico homologado para a carteira",
+        "type": "text",
+        "kind": "projection"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SD4": {
+    "module": "Empenhos",
+    "owner": "PCP / almoxarifado",
+    "grain": "OP + componente + local + data; agregar linhas legítimas",
+    "absence": "Sem vínculo e saldo remanescente, consumo não conciliado.",
+    "fields": {
+      "D4_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D4_OP": {
+        "purpose": "Identidade OP vinculada",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D4_COD": {
+        "purpose": "SKU empenhado",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D4_LOCAL": {
+        "purpose": "Local empenho",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D4_QUANT": {
+        "purpose": "Quantidade restante empenhada",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "D4_DATA": {
+        "purpose": "Data consumo",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "MVP_STATUS": {
+        "purpose": "Status lógico homologado para a carteira",
+        "type": "text",
+        "kind": "projection"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SC7": {
+    "module": "Compras",
+    "owner": "Compras",
+    "grain": "Pedido + item por filial",
+    "absence": "Não reconhecer saldo não confirmado como entrada firme.",
+    "fields": {
+      "C7_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C7_NUM": {
+        "purpose": "Número PC",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C7_ITEM": {
+        "purpose": "Item PC",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C7_PRODUTO": {
+        "purpose": "SKU comprado",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C7_LOCAL": {
+        "purpose": "Local destino",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C7_QUANT": {
+        "purpose": "Quantidade original PC",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "C7_QUJE": {
+        "purpose": "Quantidade já recebida",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "C7_EMISSAO": {
+        "purpose": "Emissão PC",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C7_DATPRF": {
+        "purpose": "Data prevista PC",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C7_FORNECE": {
+        "purpose": "Código fornecedor",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C7_LOJA": {
+        "purpose": "Loja fornecedor",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "MVP_STATUS": {
+        "purpose": "Status lógico homologado para a carteira",
+        "type": "text",
+        "kind": "projection"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      },
+      "C7_NUMSC": {
+        "purpose": "Número SC vinculada",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C7_ITEMSC": {
+        "purpose": "Item SC vinculado",
+        "type": "text",
+        "kind": "native_candidate"
+      }
+    }
+  },
+  "SC1": {
+    "module": "Solicitações",
+    "owner": "Compras",
+    "grain": "Solicitação + item por filial",
+    "absence": "Solicitação não representa suprimento confirmado.",
+    "fields": {
+      "C1_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C1_NUM": {
+        "purpose": "Número SC",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C1_ITEM": {
+        "purpose": "Item SC",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C1_PRODUTO": {
+        "purpose": "SKU solicitado",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C1_LOCAL": {
+        "purpose": "Local destino",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C1_QUANT": {
+        "purpose": "Quantidade solicitada",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "C1_QUJE": {
+        "purpose": "Quantidade já atendida",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "C1_DATPRF": {
+        "purpose": "Data prevista SC",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "MVP_STATUS": {
+        "purpose": "Status lógico homologado para a carteira",
+        "type": "text",
+        "kind": "projection"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      },
+      "C1_EMISSAO": {
+        "purpose": "Emissão SC",
+        "type": "text",
+        "kind": "native_candidate"
+      }
+    }
+  },
+  "SC5": {
+    "module": "Venda / demanda",
+    "owner": "Comercial",
+    "grain": "Pedido por filial",
+    "absence": "Pedido não pode ser duplicado por cliente ou loja.",
+    "fields": {
+      "C5_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C5_NUM": {
+        "purpose": "Número PV",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C5_CLIENTE": {
+        "purpose": "Código cliente",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C5_LOJACLI": {
+        "purpose": "Loja cliente",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C5_EMISSAO": {
+        "purpose": "Emissão PV",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "MVP_STATUS": {
+        "purpose": "Status lógico homologado para a carteira",
+        "type": "text",
+        "kind": "projection"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SC6": {
+    "module": "Venda / demanda",
+    "owner": "Comercial",
+    "grain": "Pedido + item por filial",
+    "absence": "Saldo comercial incorreto altera MRP.",
+    "fields": {
+      "C6_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C6_NUM": {
+        "purpose": "Número PV vinculado",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C6_ITEM": {
+        "purpose": "Item PV",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C6_PRODUTO": {
+        "purpose": "SKU vendido",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C6_LOCAL": {
+        "purpose": "Local atendimento",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C6_QTDVEN": {
+        "purpose": "Quantidade vendida",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "C6_QTDENT": {
+        "purpose": "Quantidade entregue",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "C6_ENTREG": {
+        "purpose": "Data necessidade comercial",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SC4": {
+    "module": "Forecast",
+    "owner": "Comercial / S&OP",
+    "grain": "Produto + data; agregar linhas legítimas",
+    "absence": "Previsão não é venda firme; conciliar consumo.",
+    "fields": {
+      "C4_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "C4_PRODUTO": {
+        "purpose": "SKU previsto",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "MVP_FORECAST_DATE": {
+        "purpose": "Data diária da previsão",
+        "type": "text",
+        "kind": "projection"
+      },
+      "MVP_FORECAST_QTY": {
+        "purpose": "Quantidade prevista",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SBZ": {
+    "module": "Parâmetros filial",
+    "owner": "PCP / cadastro",
+    "grain": "Produto por filial",
+    "absence": "Usar apenas quando perfil seleciona SBZ.",
+    "fields": {
+      "BZ_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "BZ_COD": {
+        "purpose": "SKU filial",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "BZ_PE": {
+        "purpose": "Prazo por filial",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "BZ_EMIN": {
+        "purpose": "Segurança por filial",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "BZ_LOTE": {
+        "purpose": "Lote por filial",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "BZ_LE": {
+        "purpose": "Lote alternativo por filial",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SB8": {
+    "module": "Lotes / FEFO",
+    "owner": "Qualidade / logística",
+    "grain": "Produto + armazém + lote; validar unicidade",
+    "absence": "Conciliar com SB2; não somar novamente.",
+    "fields": {
+      "B8_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B8_PRODUTO": {
+        "purpose": "SKU lote",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B8_LOCAL": {
+        "purpose": "Armazém lote",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B8_LOTECTL": {
+        "purpose": "Identidade lote",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "B8_SALDO": {
+        "purpose": "Saldo lote",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "B8_DTVALID": {
+        "purpose": "Validade lote",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "MVP_QUALITY": {
+        "purpose": "Status homologado de qualidade",
+        "type": "text",
+        "kind": "projection"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "NNR": {
+    "module": "Armazéns",
+    "owner": "Logística",
+    "grain": "Armazém por filial",
+    "absence": "Sem classificação, estoque elegível não é confiável.",
+    "fields": {
+      "NNR_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "NNR_CODIGO": {
+        "purpose": "Código armazém",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "NNR_DESCRI": {
+        "purpose": "Descrição armazém",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SA2": {
+    "module": "Fornecedores",
+    "owner": "Compras",
+    "grain": "Fornecedor + loja por filial",
+    "absence": "Sem identidade, não atribuir prazo ou fornecedor.",
+    "fields": {
+      "A2_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "A2_COD": {
+        "purpose": "Código fornecedor",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "A2_LOJA": {
+        "purpose": "Loja fornecedor",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "A2_NOME": {
+        "purpose": "Nome fornecedor",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SA5": {
+    "module": "Fornecedor / SKU",
+    "owner": "Compras",
+    "grain": "Produto + fornecedor + loja por filial",
+    "absence": "Sem relação homologada, não simular prazo específico.",
+    "fields": {
+      "A5_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "A5_PRODUTO": {
+        "purpose": "SKU fornecido",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "A5_FORNECE": {
+        "purpose": "Fornecedor vinculado",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "A5_LOJA": {
+        "purpose": "Loja vinculada",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "MVP_LEAD_DAYS": {
+        "purpose": "Prazo externo expedição a recebimento conforme política",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SG2": {
+    "module": "Capacidade / roteiros",
+    "owner": "Engenharia / PCP",
+    "grain": "Produto + operação + alternativa de recurso conforme modo",
+    "absence": "Sem roteiro válido, capacidade bloqueada.",
+    "fields": {
+      "G2_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "G2_PRODUTO": {
+        "purpose": "SKU roteiro",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "G2_OPERAC": {
+        "purpose": "Operação roteiro",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "G2_RECURSO": {
+        "purpose": "Recurso produtivo",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "MVP_MIN_PER_UNIT": {
+        "purpose": "Minutos por unidade",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "MVP_SETUP_MIN": {
+        "purpose": "Minutos preparação",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      },
+      "MVP_SEQUENCE": {
+        "purpose": "Sequência de operações",
+        "type": "integer",
+        "kind": "projection"
+      },
+      "MVP_PRIORITY": {
+        "purpose": "Preferência de recurso alternativo",
+        "type": "integer",
+        "kind": "projection"
+      }
+    }
+  },
+  "SD1": {
+    "module": "Histórico compras",
+    "owner": "Compras / fiscal",
+    "grain": "Documento + item; série/fornecedor/loja quando necessários na origem",
+    "absence": "Não duplicar recebimentos; conciliar PC e estornos.",
+    "fields": {
+      "D1_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D1_DOC": {
+        "purpose": "Documento entrada",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D1_ITEM": {
+        "purpose": "Item entrada",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D1_COD": {
+        "purpose": "SKU entrada",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D1_LOCAL": {
+        "purpose": "Local entrada",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D1_QUANT": {
+        "purpose": "Quantidade entrada",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "D1_DTDIGIT": {
+        "purpose": "Data de entrada adotada",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D1_PEDIDO": {
+        "purpose": "PC vinculado",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D1_ITEMPC": {
+        "purpose": "Item PC vinculado",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SD2": {
+    "module": "Histórico vendas / fiscal",
+    "owner": "Comercial / fiscal",
+    "grain": "Documento + item; série/cliente/loja quando necessários na origem",
+    "absence": "Não tratar faturamento censurado como demanda irrestrita.",
+    "fields": {
+      "D2_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D2_DOC": {
+        "purpose": "Documento saída",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D2_ITEM": {
+        "purpose": "Item saída",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D2_COD": {
+        "purpose": "SKU saída",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D2_LOCAL": {
+        "purpose": "Local saída",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D2_QUANT": {
+        "purpose": "Quantidade saída",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "D2_EMISSAO": {
+        "purpose": "Emissão saída",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D2_PEDIDO": {
+        "purpose": "PV vinculado",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D2_ITEMPV": {
+        "purpose": "Item PV vinculado",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "SD3": {
+    "module": "Histórico produção",
+    "owner": "PCP / custos",
+    "grain": "Movimento + OP + produto + local; identidade real na origem",
+    "absence": "Não duplicar consumo/apontamento ou estorno.",
+    "fields": {
+      "D3_FILIAL": {
+        "purpose": "Filial física da fonte",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D3_DOC": {
+        "purpose": "Identidade movimento",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D3_COD": {
+        "purpose": "SKU movimento",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D3_LOCAL": {
+        "purpose": "Local movimento",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D3_QUANT": {
+        "purpose": "Quantidade movimento",
+        "type": "decimal",
+        "kind": "native_candidate"
+      },
+      "D3_EMISSAO": {
+        "purpose": "Data movimento",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D3_TM": {
+        "purpose": "Tipo movimento",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D3_OP": {
+        "purpose": "OP vinculada",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "native_candidate"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "technical_fixture"
+      }
+    }
+  },
+  "MVP_CALENDAR": {
+    "module": "Calendário / capacidade",
+    "owner": "PCP / manutenção",
+    "grain": "Recurso + dia por filial",
+    "absence": "Ausência não significa capacidade zero.",
+    "fields": {
+      "BRANCH": {
+        "purpose": "Filial física",
+        "type": "text",
+        "kind": "projection"
+      },
+      "DAY": {
+        "purpose": "Data calendário",
+        "type": "text",
+        "kind": "projection"
+      },
+      "RESOURCE": {
+        "purpose": "Recurso calendário",
+        "type": "text",
+        "kind": "projection"
+      },
+      "AVAILABLE_MIN": {
+        "purpose": "Minutos disponíveis",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "D_E_L_E_T_": {
+        "purpose": "Marcador exclusão lógica",
+        "type": "text",
+        "kind": "projection"
+      },
+      "R_E_C_N_O_": {
+        "purpose": "Identificador técnico da fixture; não chave comercial",
+        "type": "integer",
+        "kind": "projection"
+      }
+    }
+  },
+  "MVP_FISCAL_ORDER": {
+    "module": "Conciliação fiscal",
+    "owner": "Fiscal / controladoria",
+    "grain": "Natureza + identidade do item de pedido",
+    "absence": "Sem saldo e cancelamento conciliado, economia bloqueada.",
+    "fields": {
+      "KIND": {
+        "purpose": "Natureza da operação",
+        "type": "text",
+        "kind": "projection"
+      },
+      "ORDER_ID": {
+        "purpose": "Identidade canônica de item do pedido",
+        "type": "text",
+        "kind": "projection"
+      },
+      "SKU": {
+        "purpose": "SKU canônico",
+        "type": "text",
+        "kind": "projection"
+      },
+      "UNIT": {
+        "purpose": "Unidade base",
+        "type": "text",
+        "kind": "projection"
+      },
+      "ORDERED_QTY": {
+        "purpose": "Quantidade original",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "CANCELLED_QTY": {
+        "purpose": "Quantidade cancelada",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "SOURCE": {
+        "purpose": "Evidência da origem",
+        "type": "text",
+        "kind": "projection"
+      }
+    }
+  },
+  "MVP_FISCAL_LINE": {
+    "module": "Conciliação fiscal",
+    "owner": "Fiscal / controladoria",
+    "grain": "Identidade global NF + item no escopo",
+    "absence": "Não duplicar notas, itens, vínculos ou valores.",
+    "fields": {
+      "INVOICE_ID": {
+        "purpose": "Identidade canônica da nota",
+        "type": "text",
+        "kind": "projection"
+      },
+      "KIND": {
+        "purpose": "Natureza da operação",
+        "type": "text",
+        "kind": "projection"
+      },
+      "ISSUED": {
+        "purpose": "Emissão documento",
+        "type": "text",
+        "kind": "projection"
+      },
+      "INVOICE_SOURCE": {
+        "purpose": "Origem documento",
+        "type": "text",
+        "kind": "projection"
+      },
+      "LINE_ID": {
+        "purpose": "Identidade item fiscal",
+        "type": "text",
+        "kind": "projection"
+      },
+      "SKU": {
+        "purpose": "SKU canônico",
+        "type": "text",
+        "kind": "projection"
+      },
+      "UNIT": {
+        "purpose": "Unidade base",
+        "type": "text",
+        "kind": "projection"
+      },
+      "QUANTITY": {
+        "purpose": "Quantidade fiscal",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "ORDER_ID": {
+        "purpose": "Identidade canônica de item do pedido",
+        "type": "text",
+        "kind": "projection"
+      },
+      "UNLINKED_REASON": {
+        "purpose": "Justificativa de ausência de vínculo",
+        "type": "text",
+        "kind": "projection"
+      },
+      "SETTLEMENT_AMOUNT": {
+        "purpose": "Valor financeiro do item",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "SOURCE": {
+        "purpose": "Evidência da origem",
+        "type": "text",
+        "kind": "projection"
+      }
+    }
+  },
+  "MVP_FISCAL_TITLE": {
+    "module": "Conciliação fiscal / caixa",
+    "owner": "Financeiro / fiscal",
+    "grain": "Identidade título + documento/parcela",
+    "absence": "Sem baixa e saldo conciliado, economia bloqueada.",
+    "fields": {
+      "TITLE_ID": {
+        "purpose": "Identidade título",
+        "type": "text",
+        "kind": "projection"
+      },
+      "INVOICE_ID": {
+        "purpose": "Identidade canônica da nota",
+        "type": "text",
+        "kind": "projection"
+      },
+      "INSTALLMENT": {
+        "purpose": "Identidade parcela",
+        "type": "text",
+        "kind": "projection"
+      },
+      "DIRECTION": {
+        "purpose": "Direção do caixa",
+        "type": "text",
+        "kind": "projection"
+      },
+      "FACE_AMOUNT": {
+        "purpose": "Valor de face",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "SETTLED_AMOUNT": {
+        "purpose": "Valor baixado",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "REDUCTIONS_AMOUNT": {
+        "purpose": "Reduções conciliadas",
+        "type": "decimal",
+        "kind": "projection"
+      },
+      "EXPECTED_DATE": {
+        "purpose": "Data prevista título",
+        "type": "text",
+        "kind": "projection"
+      },
+      "SOURCE": {
+        "purpose": "Evidência da origem",
+        "type": "text",
+        "kind": "projection"
+      }
+    }
+  }
+}
