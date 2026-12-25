@@ -77,3 +77,5 @@ Revisão da fatia comercial: conciliação explícita dos eventos de atendimento
 25/12/2026: SCALE.md: gerador SQLite com até 5006 SKUs, demanda/BOM/PC/OP/roteiros, benchmark real a executar, otimizações conservadoras de MRP e negociação. 5 novos testes previstos (332 totais). Sem garantia de desempenho industrial antes de medição; combinações econômicas em escala e memória ainda pendentes.
 
 25/12/2026: ORACLE_LOCAL.md: base inicial com 7 cartões oficiais TOTVS e 7 especificações, busca lexical, especialistas determinísticos, Ollama local seleciona IDs com fallback, autenticação CLI scrypt por empresa e memória por versão/usuário, sem SQL/escrita. 8 testes novos previstos (340 totais). Não é base completa Protheus, RAG semântico, agente autônomo ou segurança web. Testes mockados; Ollama real ainda não validado.
+
+25/12/2026: BRANCH_NETWORK.md: primeira fatia entre duas filiais independentes de titularidade declarada, lote transferido, replay conjunto e proteção de serviço/OP/segurança/compras na origem. 5 novos testes previstos (345 totais). Não é rede global, margem/caixa consolidados nem integração fiscal.

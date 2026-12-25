@@ -60,3 +60,6 @@ STRESS_TESTING.md: choques isolados e combinados, plano congelado, quatro screen
 
 ## Escala
 SCALE.md: 12 pares adicionais na regressão, 500 pares/1006 SKUs por empresa no benchmark configurável, carga compartilhada, invariantes e equivalência determinística. 5 testes previstos, medição de escala pendente.
+
+## Rede de filiais
+BRANCH_NETWORK.md: duas filiais fictícias, retirada e chegada rastreada, limite por lote/retencao, não deteriorar origem, elegibilidade e custo proxy. 5 testes previstos, execução pendente.
