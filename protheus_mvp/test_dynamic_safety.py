@@ -79,6 +79,8 @@ class DynamicSafetyTests(unittest.TestCase):
             h, p = inputs(data["snapshot"])
             result = preview(data, h, p)
             self.assertEqual(result["status"], "simulation_only")
+            self.assertNotEqual(result["simulation_hash"],data["snapshot"]["profile_hash"])
+            self.assertEqual(result["simulation_hash"],result["analysis"]["original_plan"]["profile_hash"])
             self.assertEqual(len(result["analysis"]["screens"]), 4)
             target = result["policy"]["items"]["PA-A"]["proposed"]
             self.assertEqual(result["analysis"]["original_plan"]["inventory"]["PA-A"]["safety_stock"], target)

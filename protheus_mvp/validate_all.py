@@ -1,6 +1,8 @@
 """One foreground validation run. Retain full logs; failures do not stop later checks."""
 import argparse
 import os
+import json
+import platform
 import subprocess
 import sys
 import tempfile
@@ -40,6 +42,20 @@ def commands(work,scale_pairs=500,model=None):
         jobs.append(("oracle_real_model",["oracle_local.py","empresa_a","estoque e compras MP-RES","--demo","--modelo",model,"--exigir-modelo"]))
     return jobs
 
+def provenance():
+    def git(*args):
+        try:
+            p=subprocess.run(["git",*args],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+                             text=True,encoding="utf-8",errors="replace",timeout=15,check=False)
+            return p.stdout.strip() if p.returncode==0 else None
+        except (OSError,subprocess.TimeoutExpired):
+            return None
+    commit=git("rev-parse","HEAD")
+    status=git("status","--porcelain","--untracked-files=normal")
+    from synchronization import engine_hash
+    return {"git_commit":commit,"git_clean":None if status is None else not bool(status),
+            "engine_sha256":engine_hash(),"python":platform.python_version(),"platform":platform.system()}
+
 def execute(jobs,log):
     env={**os.environ,"PYTHONUTF8":"1","PYTHONIOENCODING":"utf-8","PYTHONDONTWRITEBYTECODE":"1"}
     rows=[]
@@ -74,7 +90,16 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix="forja-validation-") as tmp,log_path.open("x",encoding="utf-8",newline="\n") as log:
             print("LOG:",log_path.resolve(),flush=True)
+            before=provenance()
+            log.write("PROVENIENCIA INICIAL "+json.dumps(before,sort_keys=True)+"\n")
+            log.flush()
             rows=execute(commands(Path(tmp)/"registry",args.escala_pares,args.modelo),log)
+            after=provenance()
+            log.write("\nPROVENIENCIA FINAL "+json.dumps(after,sort_keys=True)+"\n")
+            consistent=before==after and before["git_commit"] is not None and before["git_clean"] is True
+            log.write("CORTE DE CODIGO VERIFICADO: "+str(consistent)+"\n")
+            if not consistent:
+                print("AVISO: commit/árvore não comprovados ou alterados; resultados não qualificam um SHA limpo.")
             failed=[r for r in rows if r["returncode"]!=0]
             line=f"{len(rows)-len(failed)}/{len(rows)} etapas passaram; falhas: "+", ".join(r["name"] for r in failed)
             log.write("\n"+line+"\n")

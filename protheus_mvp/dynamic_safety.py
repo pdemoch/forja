@@ -4,6 +4,7 @@ from collections import defaultdict
 from decimal import Decimal
 from normalizer import require, qty, text
 from demand_forecast import evaluate as validate_history, predict, METHODS
+from simulation_identity import mark
 
 ZERO = Decimal(0)
 
@@ -74,6 +75,7 @@ def preview(data, history, policy):
     changed = copy.deepcopy(snapshot)
     for sku, row in report["items"].items():
         changed["data"]["products"][sku]["safety_stock"] = row["proposed"]
+    mark(changed,"dynamic_safety",{"history":history,"policy":policy})
     result = evaluate_materials(changed, data["profile"]["planning_schedule"]["day_basis"])
     result["screens"] = evaluate_capacity(changed, result, data["routes"], data["calendar"])
     baseline = data["analysis"]
@@ -89,4 +91,4 @@ def preview(data, history, policy):
                "backlog_before": baseline["screens"][name]["inventory"][-1]["commercial_backlog"],
                "backlog_after": screen["inventory"][-1]["commercial_backlog"]}
         for name, screen in result["screens"].items()}
-    return {"status": "simulation_only", "policy": report, "analysis": result}
+    return {"status": "simulation_only", "simulation_hash":changed["profile_hash"], "policy": report, "analysis": result}

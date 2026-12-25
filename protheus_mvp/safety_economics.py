@@ -5,6 +5,7 @@ from pipeline import complete
 from dynamic_safety import propose
 from supply_scenarios import evaluate as replay
 from master_preview import alter as master_alter
+from simulation_identity import mark
 from economic_portfolio import clean_policy, financial_axes, dominates, SCREENS
 import financial
 import financial_advanced
@@ -39,13 +40,15 @@ def evaluate(data, history, policies, finance, economic_policy, master_policy=No
             if violations:
                 row["reasons"].append({"type":"safety_above_maximum","skus":violations})
             row["eligible"] = not row["reasons"]
-            row.update(id=key+"/"+name, safety_id=key, purchase_policy=name, safety=proposal)
+            row.update(id=key+"/"+name, safety_id=key, purchase_policy=name, safety=proposal,
+                       simulation_hash=snapshot["profile_hash"], simulation_only=True)
             candidates.append(row)
     def calculate(snapshot):
         if policy["manufacturing_costing"] is not None:
             snapshot["data"]["manufacturing_cost_trace"]=True
         return replay(snapshot,data["profile"]["planning_schedule"]["day_basis"],data["routes"],data["calendar"])
     reference=copy.deepcopy(s)
+    mark(reference,"safety_economics_reference",{})
     append("reference", reference, calculate(reference), {}, [])
     for option in policies:
         require(isinstance(option, dict) and set(option)=={"id","policy"}, "Candidato de segurança inválido")
@@ -56,6 +59,7 @@ def evaluate(data, history, policies, finance, economic_policy, master_policy=No
         changed = master_alter(s,master_policy) if master_policy is not None else copy.deepcopy(s)
         for sku, p in proposal.items():
             changed["data"]["products"][sku]["safety_stock"] = p["proposed"]
+        mark(changed,"safety_economics",{"history":history,"policy":option["policy"]})
         violations = [sku for sku,p in proposal.items()
                       if "max_stock" in advanced["items"].get(sku,{}) and p["proposed"] > advanced["items"][sku]["max_stock"]]
         append(key, changed, calculate(changed), proposal, violations)
@@ -66,4 +70,5 @@ def evaluate(data, history, policies, finance, economic_policy, master_policy=No
             "candidates":candidates,"frontier":frontier,
             "limitations":["Busca limitada entre políticas explícitas, não ótimo global.",
                            "Custos de referência, caixa parcial e serviço simulado; sem garantia futura.",
+                           "Sem MPS complementar explícito, aumento de segurança de acabado pode apenas sinalizar lacuna mestre, sem alterar suprimento.",
                            "Não altera previsão, ordens, ERP ou política publicada."]}

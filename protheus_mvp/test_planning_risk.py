@@ -68,6 +68,8 @@ class PlanningRiskTests(unittest.TestCase):
         before=copy.deepcopy(self.d); b=self.db.read_bytes()
         r=evaluate(self.d,self.h,[{"id":"p90","policy":self.p}],self.fin,self.econ)
         self.assertEqual(len(r["candidates"]),8)
+        self.assertEqual(len({x["simulation_hash"] for x in r["candidates"]}),2)
+        self.assertTrue(all(x["simulation_only"] for x in r["candidates"]))
         self.assertEqual(self.d,before)
         self.assertEqual(self.db.read_bytes(),b)
         self.assertTrue(all(x["id"] in {y["id"] for y in r["candidates"] if y["eligible"]} for x in [{"id":i} for i in r["frontier"]]))

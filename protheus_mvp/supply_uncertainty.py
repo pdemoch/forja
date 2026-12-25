@@ -3,7 +3,7 @@ from datetime import date
 from decimal import Decimal
 from normalizer import require, qty, text
 from demand_forecast import iso
-from stress_testing import evaluate as stress_evaluate, SCENARIOS
+from stress_testing import evaluate as stress_evaluate, clean as clean_stress, SCENARIOS
 
 ZERO=Decimal(0)
 ONE=Decimal(1)
@@ -53,7 +53,8 @@ def weighted_risk(data, stress_raw, weights):
     source=text(weights["source"],"Origem dos pesos")
     require(isinstance(weights["probabilities"],dict),"Pesos inválidos")
     probabilities={k:qty(v,"Probabilidade hipotética") for k,v in weights["probabilities"].items()}
-    ids=[x["id"] for x in stress_raw["shocks"]]
+    _,shocks=clean_stress(data,stress_raw)
+    ids=[x["id"] for x in shocks]
     require(len(ids)==len(set(ids)) and set(ids)==set(probabilities),"Pesos devem cobrir exatamente os cenários")
     require(sum(probabilities.values(),ZERO)==ONE and all(v>ZERO for v in probabilities.values()),"Pesos positivos devem somar 1")
     report=stress_evaluate(data,stress_raw)
@@ -69,7 +70,7 @@ def weighted_risk(data, stress_raw, weights):
             "probability_any_lost_passing_order":sum((p for p,c in cases if c["lost_passing_orders"]),ZERO),
             "probability_mandatory_violation":None if any(c["mandatory_service_eligible"] is None for _,c in cases) else
                 sum((p for p,c in cases if not c["mandatory_service_eligible"]),ZERO)}
-    return {"company_id":report["company"],"as_of":report["as_of"],"source":source,
+    return {"company_id":report["company"],"as_of":report["as_of"],"profile_hash":data["snapshot"]["profile_hash"],"source":source,
             "probabilities":probabilities,"scenarios":summary,"status":"conditional_assumptions",
             "limitations":["Probabilidades fornecidas pelo responsável para cenários mutuamente exclusivos e exaustivos; não estimadas pelo Forja.",
                            "Plano congelado; sem reotimização ou inferência de independência.",

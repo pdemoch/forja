@@ -29,6 +29,9 @@ class MasterPreviewTests(unittest.TestCase):
         r=preview(d,policy(d["snapshot"]))
         self.assertEqual(d,before);self.assertEqual(self.db.read_bytes(),raw)
         self.assertTrue(r["master_proposals"])
+        self.assertNotEqual(r["simulation_hash"],d["snapshot"]["profile_hash"])
+        self.assertEqual(r["simulation_hash"],r["analysis"]["original_plan"]["profile_hash"])
+        self.assertTrue(r["snapshot"]["simulation_only"])
         self.assertTrue(all(p["kind"]=="manufacture" and p["quantity"]>0 for p in r["master_proposals"]))
         for key in ("sales","production","planned_production","confirmed_receipts","stock","bom"):
             self.assertEqual(r["snapshot"]["data"][key],d["snapshot"]["data"][key])

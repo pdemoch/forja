@@ -76,7 +76,7 @@ def plan(snapshot, basis):
     products,bom = data["products"],data["bom"]
     strategy=snapshot.get("planning_strategy","legacy")
     master_scope=data.get("mts_master_proposals",[])
-    require(isinstance(master_scope,list) and len(set(master_scope))==len(master_scope) and all(isinstance(k,str) and k in products and products[k]["kind"]=="finished" and products[k]["planning_enabled"] for k in master_scope),"Escopo de prévia mestre inválido")
+    require(isinstance(master_scope,list) and all(isinstance(k,str) and k in products and products[k]["kind"]=="finished" and products[k]["planning_enabled"] for k in master_scope) and len(set(master_scope))==len(master_scope),"Escopo de prévia mestre inválido")
     require(not master_scope or strategy=="MTS","Prévia mestre exige MTS")
     master_scope=set(master_scope)
     order = topological(products,bom)

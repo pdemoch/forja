@@ -8,6 +8,7 @@ from reschedule import passed,no_worse,backlog_metrics
 from commercial_service import eligible
 from demand_forecast import evaluate as forecast_evaluate,preview_entries
 from complements import apply
+from simulation_identity import mark
 
 SEQUENCES=("due","sku_group","small_load")
 
@@ -23,6 +24,7 @@ def scope(snapshot, policy):
 def alter(snapshot,policy):
     changed=copy.deepcopy(snapshot)
     changed["data"]["mts_master_proposals"]=scope(snapshot,policy)
+    mark(changed,"master_preview",{"policy":policy})
     return changed
 
 def preview(data,policy,forecast_raw=None):
@@ -32,9 +34,10 @@ def preview(data,policy,forecast_raw=None):
     if forecast_raw is not None:
         rows=preview_entries(s,forecast_evaluate(s,forecast_raw),"Prévia mestre estatística")
         changed,_,_,_,_=apply(changed,{},rows,[])
+        mark(changed,"forecast_preview",rows)
     a=replay(changed,data["profile"]["planning_schedule"]["day_basis"],data["routes"],data["calendar"])
     return {"status":"simulation_only","company_id":s["company_id"],"as_of":s["snapshot_date"],"profile_hash":s["profile_hash"],
-            "snapshot":changed,"analysis":a,"master_proposals":[p for p in a["original_plan"]["proposals"] if p.get("master_preview")],
+            "simulation_hash":changed["profile_hash"],"snapshot":changed,"analysis":a,"master_proposals":[p for p in a["original_plan"]["proposals"] if p.get("master_preview")],
             "limitations":["Não substitui OP existente ou plano mestre; propostas teóricas e triagem separadas.",
                            "Forecast opcional em memória; nenhuma aprovação, escrita ou persistência."]}
 
