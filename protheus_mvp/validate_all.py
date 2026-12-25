@@ -25,6 +25,7 @@ def commands(work,scale_pairs=500,model=None):
                  ("branches",["branch_demo.py"]),
                  ("branch_finance",["branch_finance_demo.py"]),
                  ("decision_registry",["decision_registry_demo.py"]),
+                 ("sx3_catalog",["sx3_demo.py"]),
                  ("scale",["scale_demo.py","all","--pares",str(scale_pairs)]),
                  ("sync",["synchronization.py","demo","empresa_a","--raiz",str(work)]),
                  ("active",["active_workspace.py","empresa_a","--raiz",str(work)]),

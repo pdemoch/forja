@@ -124,5 +124,23 @@
     "tags": "financeiro documento titulo parcela pagamento recebimento",
     "kind": "forja_spec",
     "reviewed": "2026-12-25"
+  },
+  {
+    "id": "totvs-sx3",
+    "title": "TOTVS: dicionário de campos SX3",
+    "body": "SX3 descreve campos por alias, tipo, tamanho, decimais e contexto. Campo virtual não representa coluna gravada. Conferir metadados e customizações da instalação antes de mapear.",
+    "source": "https://centraldeatendimento.totvs.com/hc/es/articles/360025891993-Cross-Segmentos-TOTVS-BackOffice-L%C3%ADnea-Protheus-MI-Configurador-SIGACFG-Cuales-son-los-campos-de-la-tabla-SX3-del-diccionario-de-datos-en-Protheus",
+    "tags": "SX3 X3_ARQUIVO X3_CAMPO X3_CONTEXT X3_TIPO X3_TAMANHO X3_DECIMAL dicionario virtual fisico",
+    "kind": "official_summary",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-sx3",
+    "title": "FORJA: auditoria de metadados por instalação",
+    "body": "A auditoria SX3 compara vínculos explícitos do perfil com o extrato da mesma empresa e versão. Metadados não comprovam semântica e não alteram o ERP.",
+    "source": "SX3_CATALOG.md",
+    "tags": "SX3 perfil mapeamento campo metadados auditoria",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
   }
 ]
