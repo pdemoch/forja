@@ -22,3 +22,7 @@ Aplicar implementation/POC_ACCEPTANCE.md e matriz por perfil. Requer credencial 
 
 ## Pendências conscientemente separadas
 Homologação real de conectores, extração automática de histórico irrestrito/coortes, probabilidades calibradas, otimização global, integração das novas prévias a toda API/registro de aprovação, UX/UI definitiva, segurança de produção remota e medição de ROI real. São limites de escopo atuais, não itens silenciosamente concluídos.
+
+## Evidência da primeira execução e correções
+
+25/12/2026 — Evidência local recebida: commit 1de8517aea44a6894e32893e9cb916e0b61bdb2e, Windows/Python 3.12.6, árvore limpa e hash do motor invariável, 481 testes em 79,795 s (479 aprovados, 2 falhas de asserção), 41/42 etapas, ambos os testes Ollama real aprovados. Falhas: sequência sintética do percentil tinha incrementos 1,1,2,...,9 em vez de 1..10; fixture mestre original tinha demanda coberta pelo plano existente. Correções mantêm motores intactos: números triangulares com percentil/rank explícito, casos MPS com/sem lacuna adicionada por complemento fictício, reconciliação da necessidade líquida e seleção por SKU não vazia. Um teste adicional previsto (482 acumulados). Regressão integral ainda necessária no novo commit; nenhum dado real de cliente nem UI alterada.

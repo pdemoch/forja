@@ -25,10 +25,12 @@ class DynamicSafetyTests(unittest.TestCase):
         self.assertEqual(r["rank"], 11)
 
     def test_nearest_rank(self):
-        v = [D(0)]*28 + [D(x) for x in (1,2,4,7,11,16,22,29,37,46)]
+        # Triangular numbers: successive one-day naive errors 1..10.
+        v = [D(0)]*28 + [D(i*(i+1)//2) for i in range(1,11)]
         r = empirical_buffer(v, 1, 10, 90, "naive")
         self.assertEqual(r["errors"], [D(i) for i in range(1,11)])
         self.assertEqual(r["buffer"], D(9))
+        self.assertEqual(r["rank"],9)
 
     def test_no_reduction_and_no_negative_buffer(self):
         self.s["data"]["products"]["PA-A"]["safety_stock"] = D(1000)

@@ -17,18 +17,50 @@ class MasterPreviewTests(unittest.TestCase):
     def setUpClass(cls):
         tmp=tempfile.TemporaryDirectory();cls.addClassCleanup(tmp.cleanup)
         cls.db=Path(tmp.name)/"a.sqlite"
-        cls.d=run_pipeline(build_strategy("empresa_a",cls.db),cls.db)
+        profile=build_strategy("empresa_a",cls.db)
+        cls.d=run_pipeline(profile,cls.db)
         assert complete(cls.d)
+        # The ordinary fixture is fully covered by its master schedule.
+        # Add explicit, independent future requirements WITHOUT removing
+        # existing OPs or changing the SQLite source.
+        cls.gap_day="2027-03-23"
+        entries=[{"kind":"forecast","item":sku,"day":cls.gap_day,
+                  "value":Decimal(1000),"reason":"Teste: aumento explícito de demanda"}
+                 for sku in ("PA-A","PA-B")]
+        cls.gap=run_pipeline(profile,cls.db,entries)
+        assert complete(cls.gap)
 
     def test_default_preserves_master_ownership(self):
         self.assertFalse(any(p.get("master_preview") for p in self.d["analysis"]["original_plan"]["proposals"]))
         self.assertFalse(any(p["sku"] in ("PA-A","PA-B") and p["kind"]=="manufacture" for p in self.d["analysis"]["original_plan"]["proposals"]))
 
+    def test_no_gap_never_creates_unnecessary_finished_op(self):
+        r=preview(self.d,policy(self.d["snapshot"]))
+        self.assertEqual(r["master_proposals"],[])
+        self.assertEqual(r["analysis"]["original_plan"]["proposals"],
+                         self.d["analysis"]["original_plan"]["proposals"])
+
     def test_opt_in_and_source_immutable(self):
-        d=copy.deepcopy(self.d);before=copy.deepcopy(d);raw=self.db.read_bytes()
+        d=copy.deepcopy(self.gap);before=copy.deepcopy(d);raw=self.db.read_bytes()
+        base=d["analysis"]["original_plan"]
+        self.assertFalse(any(p["kind"]=="manufacture" and p["sku"] in ("PA-A","PA-B") for p in base["proposals"]))
+        for sku in ("PA-A","PA-B"):
+            self.assertTrue(any(x["type"]=="mts_master_schedule_gap" and x["sku"]==sku for x in base["alerts"]))
         r=preview(d,policy(d["snapshot"]))
         self.assertEqual(d,before);self.assertEqual(self.db.read_bytes(),raw)
-        self.assertTrue(r["master_proposals"])
+        self.assertEqual({x["sku"] for x in r["master_proposals"]},{"PA-A","PA-B"})
+        for sku in ("PA-A","PA-B"):
+            # Reconcile the independent net requirement with the original
+            # no-new-MPS exposure, after the existing schedule is counted.
+            inv=base["inventory"][sku]
+            day=next(x for x in inv["days"] if x["date"]==self.gap_day)
+            expected=inv["safety_stock"]-day["exposure"]
+            self.assertGreater(expected,0)
+            rows=[x for x in r["master_proposals"] if x["sku"]==sku]
+            first=min(rows,key=lambda x:x["need_date"])
+            self.assertEqual(first["need_date"],self.gap_day)
+            self.assertEqual(first["net_requirement"],expected)
+            self.assertGreaterEqual(first["quantity"],expected)
         self.assertNotEqual(r["simulation_hash"],d["snapshot"]["profile_hash"])
         self.assertEqual(r["simulation_hash"],r["analysis"]["original_plan"]["profile_hash"])
         self.assertTrue(r["snapshot"]["simulation_only"])
@@ -38,9 +70,12 @@ class MasterPreviewTests(unittest.TestCase):
         self.assertEqual(len(r["analysis"]["screens"]),4)
 
     def test_selected_skus_only(self):
-        p=policy(self.d["snapshot"]);p["skus"]=["PA-A"]
-        r=preview(self.d,p)
+        p=policy(self.gap["snapshot"]);p["skus"]=["PA-A"]
+        r=preview(self.gap,p)
+        self.assertTrue(r["master_proposals"])
         self.assertTrue(all(x["sku"]=="PA-A" for x in r["master_proposals"]))
+        self.assertTrue(any(x["type"]=="mts_master_schedule_gap" and x["sku"]=="PA-B"
+                            for x in r["analysis"]["original_plan"]["alerts"]))
 
     def test_scope_rejected(self):
         s=self.d["snapshot"]
@@ -52,9 +87,11 @@ class MasterPreviewTests(unittest.TestCase):
         s=self.d["snapshot"];r=preview(self.d,policy(s),history(s))
         self.assertEqual(r["snapshot"]["data"]["sales"],s["data"]["sales"])
         self.assertNotEqual(r["snapshot"]["data"]["forecast"],s["data"]["forecast"])
+        self.assertTrue(r["master_proposals"])
 
     def test_sequence_search_fixed_and_capacity(self):
-        r=preview(self.d,policy(self.d["snapshot"]));a=r["analysis"]
+        r=preview(self.gap,policy(self.gap["snapshot"]));a=r["analysis"]
+        self.assertTrue(r["master_proposals"])
         s=a["scenario_snapshot"];p=a["scenario_plan"];before=copy.deepcopy((s,p))
         seq=sequence_search(s,p,self.d["routes"],self.d["calendar"],True)
         self.assertEqual(seq["cases"][0]["screen"],a["screens"]["negotiation_and_residual_new"])
