@@ -68,19 +68,25 @@ class Decisions:
         state=Registry(self.root,self.company).status()
         require(state["active"] is not None and state["active"]["id"]==version and state["integrity_ok"] and not state["stale"],"Versão operacional mudou, está inválida ou desatualizada")
         require(engine==engine_hash()==state["active"]["metadata"]["engine_sha256"],"Motor alterado; sincronize e calcule novamente")
-    def publish(self,user,password,finance,policy,suppliers=None,transfers=None,expected_version=None):
+    def publish(self,user,password,finance,policy,suppliers=None,transfers=None,expected_version=None,premises_ref=None):
         actor=self.access.authenticate(user,password,self.company,CREATE_ROLES)
         w=load(self.root,self.company)
         version=w["version"]
         require(expected_version is None or expected_version==version,"Premissas pertencem a outra versão operacional")
         engine=engine_hash()
         inputs=json.loads(canonical({"finance":finance,"policy":policy,"suppliers":suppliers,"transfers":transfers}))
+        if premises_ref is not None:
+            from premises_registry import Premises
+            ctx=Premises(self.root,self.company).current(version,premises_ref)
+            require(inputs==json.loads(canonical({k:ctx.get(k) for k in inputs})),"Parâmetros não correspondem à revisão publicada")
         report=compact(economic(w,inputs["finance"],inputs["policy"],inputs["suppliers"],inputs["transfers"]))
         require(report["company"]==self.company,"Resultado econômico de outra empresa")
         self.current(version,engine)
+        if premises_ref is not None:
+            Premises(self.root,self.company).current(version,premises_ref)
         ref=uuid.uuid4().hex
         payload={"id":ref,"company":self.company,"version":version,"author":actor["user"],"created":now(),"engine":engine,
-                 "inputs":inputs,"report":report}
+                 "inputs":inputs,"report":report,**({"premises_ref":premises_ref} if premises_ref is not None else {})}
         encoded=canonical(payload)
         fingerprint=sha(payload)
         with closing(self.connect()) as db,db:
@@ -113,6 +119,9 @@ class Decisions:
             require(payload["author"]!=actor["user"],"Autor não pode revisar a própria proposta")
             if action=="approved":
                 self.current(payload["version"],payload["engine"])
+                if "premises_ref" in payload:
+                    from premises_registry import Premises
+                    Premises(self.root,self.company).current(payload["version"],payload["premises_ref"])
                 require(type(candidate) is int,"Informe candidato aprovado")
                 selected=[x for x in payload["report"]["candidates"] if x.get("id")==candidate and x["status"]=="calculated"]
                 require(len(selected)==1 and selected[0]["metrics"]["eligible"],"Candidato inexistente ou inelegível")

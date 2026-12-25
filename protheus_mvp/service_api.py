@@ -27,7 +27,7 @@ API="/api/v1"
 COOKIE="forja_session"
 MAX_BODY=65536
 MAX_RESPONSE=2*1024*1024
-CONFIG_KEYS={"version","finance","policy","suppliers","transfers","dictionary","stress"}
+CONFIG_KEYS={"version","finance","policy","suppliers","transfers","dictionary","stress","registry"}
 FIN_ROLES={"finance","admin"}
 WEB=Path(__file__).resolve().parent/"web"
 ASSETS={"/":("index.html","text/html; charset=utf-8"),"/assets/forja.css":("forja.css","text/css; charset=utf-8"),"/assets/forja.js":("forja.js","text/javascript; charset=utf-8"),"/assets/mark.svg":("mark.svg","image/svg+xml")}
@@ -67,7 +67,9 @@ class Application:
         for key,row in contexts.items():
             require(isinstance(key,str) and COMPANY.fullmatch(key) is not None,"Identificador de empresa inválido")
             require(isinstance(row,dict) and set(row)<=CONFIG_KEYS,"Contexto de empresa inválido")
-            if row:
+            if "registry" in row:
+                require(row=={"registry":True} and row["registry"] is True,"Modo de premissas versionadas não pode misturar configuração avulsa")
+            elif row:
                 require(isinstance(row.get("version"),str) and VERSION.fullmatch(row["version"]) is not None,"Premissas devem estar vinculadas à versão")
                 require(all(isinstance(v,dict) for k,v in row.items() if k!="version"),"Premissas inválidas")
         model=configuration["model"]
@@ -83,6 +85,9 @@ class Application:
         return load(self.root,actor["company"])
     def context(self,actor,w):
         row=self.contexts[actor["company"]]
+        if row.get("registry") is True:
+            from premises_registry import Premises
+            return Premises(self.root,actor["company"]).current(w["version"])
         if row and row["version"]!=w["version"]:
             fail(409,"Premissas de outra versão; atualizar configuração do operador.")
         return row
@@ -214,7 +219,7 @@ class Application:
                 if body["version"]!=w["version"] or not {"finance","policy"}<=set(c):
                     fail(409,"Versão ou premissas indisponíveis.")
                 self.sessions.reauthenticate(actor,body["password"])
-                return d.publish(actor["user"],body["password"],c["finance"],c["policy"],c.get("suppliers"),c.get("transfers"),expected_version=w["version"])
+                return d.publish(actor["user"],body["password"],c["finance"],c["policy"],c.get("suppliers"),c.get("transfers"),expected_version=w["version"],premises_ref=c.get("premises_ref"))
             if method=="POST" and path==API+"/decisions/review":
                 self.guard(actor,REVIEW_ROLES)
                 exact(body,("id","password","action","reason"),("candidate",))
