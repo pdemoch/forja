@@ -12,6 +12,7 @@ from decimal import Decimal
 import cashflow
 import financial
 import financial_advanced
+import lot_costing
 import supplier_portfolio as supplier
 import transfer_portfolio as transfer
 from normalizer import require,qty,text
@@ -28,7 +29,7 @@ MINIMIZE=("purchase_commitment","transfer_cost","expiry_reference","disposal_cos
 MAXIMIZE=("firm_contribution","forecast_contribution","net_cash_firm")
 
 def clean_policy(snapshot,raw):
-    require(isinstance(raw,dict) and set(raw)=={"source","minimum_cash","max_candidates","disposal","supplier_payment_days"},"Política econômica incompleta")
+    require(isinstance(raw,dict) and {"source","minimum_cash","max_candidates","disposal","supplier_payment_days"}<=set(raw)<={"source","minimum_cash","max_candidates","disposal","supplier_payment_days","lot_costing"},"Política econômica incompleta")
     source=text(raw["source"],"Origem da política econômica")
     limit=raw["max_candidates"]
     require(type(limit) is int and 4<=limit<=MAX_CANDIDATES,"Limite de candidatos inválido")
@@ -44,7 +45,7 @@ def clean_policy(snapshot,raw):
     for sku,rows in raw["supplier_payment_days"].items():
         require(isinstance(rows,dict),"Condições de fornecedor inválidas")
         terms[sku]={k:cashflow.term(v,"Prazo cotação") for k,v in rows.items()}
-    return {"source":source,"limit":limit,"floor":floor,"disposal":disposal,"terms":terms}
+    return {"source":source,"limit":limit,"floor":floor,"disposal":disposal,"terms":terms,"lot_costing":lot_costing.clean(snapshot,raw.get("lot_costing"))}
 
 def disposal_events(screen,policy):
     events=[]
@@ -94,6 +95,12 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
           "firm_contribution":contribution["firm_sales"]["value"],"forecast_contribution":contribution["forecast_sales"]["value"],
           "minimum_opening_funding":cash["minimum_opening_funding_firm"],"tail_payments":cash["after_horizon"]["out"],"net_cash_firm":cash["net_firm"]}
     reasons=[]
+    lot_values=None
+    if policy.get("lot_costing") is not None:
+        lot_values=lot_costing.value(snapshot,screen,params,policy["lot_costing"],terms)
+        vals["expiry_lot_value"]=lot_values["values"]["expired"]
+        if not lot_values["complete"]:
+            reasons.append({"type":"lot_cost_incomplete","missing":lot_values["missing"]})
     if missing_disposal:
         reasons.append({"type":"missing_disposal_cost","skus":missing_disposal})
     if not cash["primary_complete"] or cash_policy["opening_cash"] is None:
@@ -118,14 +125,17 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
             "expiry_by_sku":expiry,"disposal_events":outflows,"missing_disposal":missing_disposal,
             "ending_stock_value":metrics["ending_stock"]["value"],"ending_backlog":screen["inventory"][-1]["commercial_backlog"],
             "blocked_fixed":sorted(x["id"] for x in screen["orders"] if x["origin"]!="proposed" and x["status"]=="blocked"),
-            "screen":screen}
+            "screen":screen,**({"lot_costing":lot_values} if lot_values is not None else {})}
 
 def dominates(a,b):
     if not a["eligible"] or not b["eligible"]:
         return False
     if not set(a["blocked_fixed"])<=set(b["blocked_fixed"]) or not no_worse(b["screen"],a["screen"]):
         return False
-    pairs=[(a["axes"][k],b["axes"][k]) for k in MINIMIZE]+[(b["axes"][k],a["axes"][k]) for k in MAXIMIZE]
+    traced="expiry_lot_value" in a["axes"]
+    require(traced==("expiry_lot_value" in b["axes"]),"Bases de custeio incompatíveis")
+    minimize=tuple("expiry_lot_value" if traced and k=="expiry_reference" else k for k in MINIMIZE)
+    pairs=[(a["axes"][k],b["axes"][k]) for k in minimize]+[(b["axes"][k],a["axes"][k]) for k in MAXIMIZE]
     return all(x<=y for x,y in pairs) and (any(x<y for x,y in pairs) or set(a["blocked_fixed"])<set(b["blocked_fixed"]))
 
 def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=None):
@@ -183,6 +193,7 @@ def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=
             "candidates":candidates,"frontier":frontier,"status":"comparison_available" if eligible else "no_candidate_meets_constraints",
             "limitations":["Busca limitada sobre fornecedores, transferências e quatro políticas de compras; não é ótimo global.",
                            "Contribuição a custo variável de referência; não revaloriza CMV por lote ou incorpora variação de preço da cotação na margem. Não somar os eixos como lucro.",
+                           "Custeio por lote opcional usa valor de origem e cotação apenas para novas compras; substitui eixo de baixa padrão na fronteira, não recalcula margem de produção.",
                            "Descarte hipotético no vencimento projetado; saldo final e exclusões iniciais não são baixa. Vencimento na origem excluída não projetado.",
                            "Caixa operacional parcial usa prazos homologados, pagamentos de transferência/descarte e títulos de abertura; previsão não financia restrição de caixa.",
                            "Piso diário no horizonte; cauda de pagamentos exibida, sem garantia de liquidez pós-horizonte. Estoque de segurança não é reserva física.",
@@ -198,6 +209,8 @@ def show(r):
         m=c["metrics"]
         print(c["id"],c["supplier_choices"],c["transfer"],c["scenario"],"| elegível:",m["eligible"],"| caixa mínimo:",financial.money(m["min_cash"]))
         print(" ",{k:financial.money(v) for k,v in m["axes"].items()})
+        if "lot_costing" in m:
+            print("  LOTES:",{k:financial.money(v) for k,v in m["lot_costing"]["values"].items()})
         if m["reasons"]:
             print("  RESTRIÇÕES:",m["reasons"])
     print("FRONTEIRA:",r["frontier"],"|",r["status"])

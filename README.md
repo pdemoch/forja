@@ -52,3 +52,5 @@ Validação 14aa700: 247 testes OK (25,624 s) e quatro demos de compromissos com
 Validação b04c710: 257 testes OK em 24,453 s, unit_demo all equivalente em Alfa/Beta. Nova entrega [TRANSFER_PORTFOLIO.md](protheus_mvp/TRANSFER_PORTFOLIO.md), demo python -B transfer_demo.py all; 265 testes previstos. Transferência condicional na mesma filial, não multi-filial.
 
 Validação 8acdaa0: 265 testes OK em 19,991 s; transfer_demo all executado. Nova entrega [ECONOMIC_PORTFOLIO.md](protheus_mvp/ECONOMIC_PORTFOLIO.md), comparação conjunta de alternativas e piso de caixa, demo python -B economic_demo.py all. 273 testes previstos, ainda não executados.
+
+Validação b178191: 273 testes OK (30,491 s), economic_demo all e Alfa sem caixa executados (108 combinações; fronteira vazia com caixa zero). Nova entrega [LOT_COSTING.md](protheus_mvp/LOT_COSTING.md), demo python -B lot_cost_demo.py all, 281 testes previstos, ainda não executados. Valoração por lote é projetada e não CMV real.

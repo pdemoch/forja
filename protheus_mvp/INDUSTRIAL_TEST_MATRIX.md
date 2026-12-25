@@ -39,3 +39,6 @@ TRANSFER_PORTFOLIO.md: variantes Alfa/Beta, lote liberado em armazém excluído,
 
 ## Comparação econômica conjunta
 ECONOMIC_PORTFOLIO.md: até 36 combinações na demo de cada Alfa/Beta; preço/termo de novas compras sem reprecificação de carteira, custo de transferência/descarte no caixa, piso firme e dados ausentes bloqueiam seleção, fronteira econômica sem soma indevida de métricas. 8 testes previstos, não executados. Custeio por lote, margem real, multi-filial e risco permanecem pendentes.
+
+## Valoração projetada de lotes
+LOT_COSTING.md: custo de abertura por lote, novas compras por cotação, carteira por referência, transferência mantém origem, produção por referência de saída boa; conservação monetária e quantidades conciliadas, falta de custo impede fronteira. 8 testes previstos. Não confundir consumo, vencimento e caixa; custeio real de OP e margem por pedido pendentes.
