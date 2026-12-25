@@ -8,9 +8,12 @@ from pipeline import run_pipeline,complete
 from normalizer import require
 from branch_network import evaluate,show
 
-def build_demo(root):
+def build_demo(root,commercial=False):
     root=Path(root)
     pa,pb=build_lot_demo("empresa_a",root/"origin.sqlite"),build_lot_demo("empresa_b",root/"destination.sqlite")
+    if commercial:
+        for p in (pa,pb):
+            p["commercial_service"]={"source":"Política fictícia","default":{"priority":100,"mandatory":False,"max_late_days":0,"min_remaining_days":0},"orders":{}}
     pa["company_id"]="filial_origem"
     pb["company_id"]="filial_destino"
     loc=pa["roles"]["warehouses"]["raw"][0]

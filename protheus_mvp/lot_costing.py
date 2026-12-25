@@ -63,7 +63,7 @@ def value(snapshot,screen,params,policy,new_terms,document_terms=None,recovery=N
         add(x["sku"],"conditional_receipts",x["id"],x["quantity"],x["due"],existing_rate(x))
     require(screen.get("transfer_receipts",[])==data.get("transfer_receipts",[]),"Transferência divergente no custeio")
     for x in screen.get("transfer_receipts",[]):
-        add(x["sku"],"transfer_receipts",x["id"],x["quantity"],x["due"],policy["opening"].get((x["sku"],x["source_lot"])))
+        add(x["sku"],"transfer_receipts",x["id"],x["quantity"],x["due"],policy.get("transfer_rates",{}).get(x["id"],policy["opening"].get((x["sku"],x["source_lot"]))))
     if recovery is not None:
         require(recovery["actions"]==screen.get("recovery_actions",[]),"Recuperação divergente no lote")
         # Reference ledger preserves the old material rate only. Full conversion

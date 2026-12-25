@@ -115,7 +115,7 @@ def evaluate(snapshot,screen,params,policy,lot_policy,terms,document_terms=None,
                 p,src=rate(x["sku"],"purchase_unit_cost")
             schedule(x["sku"],origin,x["id"],x["quantity"],x["due"],p,src)
     for x in screen.get("transfer_receipts",[]):
-        p=lot_policy["opening"].get((x["sku"],x["source_lot"]),{})
+        p=lot_policy.get("transfer_rates",{}).get(x["id"],lot_policy["opening"].get((x["sku"],x["source_lot"]),{}))
         schedule(x["sku"],"transfer_receipts",x["id"],x["quantity"],x["due"],p.get("rate"),p.get("source"))
     recovery_layers={}
     if recovery is not None:

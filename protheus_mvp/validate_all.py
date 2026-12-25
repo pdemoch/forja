@@ -23,6 +23,7 @@ def commands(work,scale_pairs=500,model=None):
     jobs.extend([("cash_zero",["economic_demo.py","empresa_a","--caixa","0"]),
                  ("benefits",["benefits.py","demo"]),
                  ("branches",["branch_demo.py"]),
+                 ("branch_finance",["branch_finance_demo.py"]),
                  ("decision_registry",["decision_registry_demo.py"]),
                  ("scale",["scale_demo.py","all","--pares",str(scale_pairs)]),
                  ("sync",["synchronization.py","demo","empresa_a","--raiz",str(work)]),

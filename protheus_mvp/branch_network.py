@@ -140,7 +140,7 @@ def protect_origin(snapshot,baseline,changed,base_m,new_m,base_a,new_a,scenario)
             break
     return reasons
 
-def evaluate(origin,destination,raw):
+def evaluate(origin,destination,raw,trace_cost=False):
     legal,source,costs,alternatives=clean(origin,destination,raw)
     snaps=(origin["snapshot"],destination["snapshot"])
     inputs=(origin,destination)
@@ -148,6 +148,9 @@ def evaluate(origin,destination,raw):
     base=None
     for key,moves in alternatives:
         altered=alter(*snaps,moves)
+        if trace_cost:
+            for snapshot in altered:
+                snapshot["data"]["manufacturing_cost_trace"]=True
         analyses=[replay(s,d["profile"]["planning_schedule"]["day_basis"],d["routes"],d["calendar"]) for s,d in zip(altered,inputs)]
         screens={}
         for name in SCREENS:
