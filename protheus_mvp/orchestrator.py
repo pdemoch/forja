@@ -24,7 +24,9 @@ ROLES={"viewer","planner","finance","admin"}
 EXTRA={"commercial":"comercial cliente clientes compromisso compromissos atendimento prazo shelf pedido firme",
        "quality":"qualidade quarentena refugo retrabalho validade lote fefo",
        "risk":"risco estresse choque incerteza interrupcao resiliencia",
-       "dictionary":"sx3 dicionario metadados x3_context x3_campo"}
+       "dictionary":"sx3 dicionario metadados x3_context x3_campo",
+       "demand":"forecast previsao demanda wmape bias fva",
+       "lead_risk":"variabilidade lead prazo fornecedor probabilidade"}
 SPECIALISTS=tuple(TOPICS)+tuple(EXTRA)+("knowledge",)
 MAX_TASKS=10
 MAX_PER_TASK=5
@@ -41,7 +43,7 @@ def route(question):
         tasks.append("knowledge")
     return tasks[:MAX_TASKS]
 
-def run(data,version,scenario,question,role,sku=None,tasks=None,finance_raw=None,dictionary_raw=None,stress_raw=None,model=None,requester=request_local):
+def run(data,version,scenario,question,role,sku=None,tasks=None,finance_raw=None,dictionary_raw=None,stress_raw=None,model=None,requester=request_local,forecast_raw=None,lead_raw=None,weighted_stress=None):
     require(complete(data) and scenario in SCREENS,"Pipeline/cenário indisponível")
     require(role in ROLES,"Papel inválido")
     require(isinstance(version,str) and 1<=len(version)<=128,"Versão inválida")
@@ -119,6 +121,33 @@ def run(data,version,scenario,question,role,sku=None,tasks=None,finance_raw=None
                 for k in codes[:3]:
                     add(f"{k}: pior atraso final {row['worst_end_backlog'][k]} {unit(k)}; extremos por SKU podem vir de choques diferentes.","stress/worst/"+scenario+"/"+k)
                 result["warnings"].append("Estresse determinístico, sem probabilidade, reotimização ou caixa sob choque.")
+        elif key=="demand":
+            if forecast_raw is None:
+                warn("missing_inputs","Histórico de demanda irrestrita não fornecido.")
+            else:
+                from demand_forecast import evaluate
+                report=evaluate(s,forecast_raw)
+                for k,x in sorted(report["items"].items()):
+                    if sku is None or sku==k:
+                        add(f"{k}: modelo {x['selected_method']}; WMAPE holdout {x['holdout']['wmape']}; BIAS {x['holdout']['bias']}; FVA pp {x['fva_wmape_pp']}.","forecast/holdout/"+k)
+                result["warnings"].append("Previsão proposta, não publicada; FVA contra naive, não contra plano comercial.")
+        elif key=="lead_risk":
+            if lead_raw is None and weighted_stress is None:
+                warn("missing_inputs","Coorte de prazos ou pesos de estresse não fornecidos.")
+            if lead_raw is not None:
+                from supply_uncertainty import lead_times
+                report=lead_times(s,lead_raw)
+                for x in report["groups"][:MAX_PER_TASK]:
+                    if sku is None or sku==x["sku"]:
+                        add(f"{x['sku']}: {x['sample_count']} recebimentos; média {x['mean_days']} dias; P90 {x['p90_transit_days']}; frequência observada de atraso {x['observed_late_fraction']}.","lead/cohort/"+x["sku"])
+            if weighted_stress is not None:
+                from supply_uncertainty import weighted_risk
+                require(stress_raw is not None,"Estresse não fornecido")
+                report=weighted_risk(data,stress_raw,weighted_stress)
+                for k,x in sorted(report["scenarios"][scenario]["by_sku"].items()):
+                    if sku==k or (sku is None and x["probability_end_backlog"]):
+                        add(f"{k}: risco condicional de atraso final {x['probability_end_backlog']}; saldo esperado {x['expected_end_backlog']} {unit(k)}.","weighted_stress/"+scenario+"/"+k)
+                result["warnings"].append("Pesos hipotéticos fornecidos, não probabilidade calibrada.")
         elif key=="dictionary":
             if not metadata_allowed:
                 warn("denied","Dicionário da instalação restrito ao administrador.")
