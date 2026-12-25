@@ -213,6 +213,7 @@ def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=
     frontier=[x["id"] for x in eligible if not any(dominates(y["metrics"],x["metrics"]) for y in eligible if y["id"]!=x["id"])]
     return {"company":snap["company_id"],"as_of":snap["snapshot_date"],"source":policy["source"],"synthetic":inputs["synthetic"],"minimum_cash":policy["floor"],
             "candidates":candidates,"frontier":frontier,"status":"comparison_available" if eligible else "no_candidate_meets_constraints",
+            **({"fiscal_reconciliation":policy["document_finance"]["fiscal_reconciliation"]} if policy["document_finance"] is not None and policy["document_finance"]["fiscal_reconciliation"] is not None else {}),
             "limitations":["Busca limitada sobre fornecedores, transferências e quatro políticas de compras; não é ótimo global.",
                            "Contribuição a custo variável de referência; não revaloriza CMV por lote ou incorpora variação de preço da cotação na margem. Não somar os eixos como lucro.",
                            "Custeio industrial opcional acumula materiais e conversão; margem bruta projetada substitui contribuição padrão. Com document_finance, receita firme e parcelas de caixa usam preço por item; sem ele, caixa por SKU.",

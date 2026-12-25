@@ -32,7 +32,7 @@ def clean(snapshot,raw,manufacturing,cash):
     if raw is None:
         return None
     require(manufacturing is not None and cash is not None,"Financeiro por documento exige custeio industrial e caixa")
-    require(isinstance(raw,dict) and set(raw)=={"company_id","as_of","currency","source","purchases","sales","opening_titles","unbilled_balances_attested"},"Contrato financeiro por documento incompleto")
+    require(isinstance(raw,dict) and {"company_id","as_of","currency","source","purchases","sales","opening_titles","unbilled_balances_attested"}<=set(raw)<={"company_id","as_of","currency","source","purchases","sales","opening_titles","unbilled_balances_attested","fiscal_reconciliation"},"Contrato financeiro por documento incompleto")
     require(raw["company_id"]==snapshot["company_id"] and raw["as_of"]==snapshot["snapshot_date"] and raw["currency"]=="BRL","Empresa/corte/moeda divergente")
     require(raw["unbilled_balances_attested"] is True,"Concilie saldos não faturados com títulos de abertura")
     data=snapshot["data"]
@@ -62,7 +62,12 @@ def clean(snapshot,raw,manufacturing,cash):
         seen.add(key)
         require(date.fromisoformat(x["issued"]).isoformat()<snapshot["snapshot_date"],"Título de abertura precisa preceder corte")
         text(x["source"],"Evidência título")
-    return {"source":text(raw["source"],"Fonte conciliação"),"purchases":pc,"sales":pv,"opening_titles":raw["opening_titles"]}
+    fiscal=None
+    if "fiscal_reconciliation" in raw:
+        from fiscal_reconciliation import reconcile,verify_opening
+        fiscal=reconcile(snapshot,raw["fiscal_reconciliation"])
+        verify_opening(fiscal,cash,raw["opening_titles"])
+    return {"source":text(raw["source"],"Fonte conciliação"),"purchases":pc,"sales":pv,"opening_titles":raw["opening_titles"],"fiscal_reconciliation":fiscal}
 
 def purchase(terms,row):
     ref=row.get("order_id",row["id"])

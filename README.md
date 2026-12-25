@@ -80,3 +80,5 @@ Nova entrega [QUALITY_RECOVERY.md](protheus_mvp/QUALITY_RECOVERY.md): recuperaç
 [VALIDATION.md](protheus_mvp/VALIDATION.md): executor único validate_all.py, 354 testes previstos; sem execução nesta rodada.
 
 Evidência 25/12/2026: benchmark sintético de 1006 SKUs por empresa, 90 dias, 4 cenários, tempos de cálculo 5,800 s Alfa / 6,306 s Beta (segunda execução). Não é SLA. Correção de comparação MTO por multiset de SKU/data/pedido/quantidade preserva duplicatas; motor inalterado. Reexecutar `python -B -m unittest discover -v` para fechar o gate.
+
+25/12/2026 — Nova fatia [FISCAL_RECONCILIATION.md](protheus_mvp/FISCAL_RECONCILIATION.md): valida automaticamente saldos não faturados vs extrato de NF/item e título/parcela/baixa, integrado opcionalmente ao motor econômico. Não extrai automaticamente SD1/SD2/SE1/SE2 nem apura tributos; exige extrato normalizado completo e homologado. 8 testes novos previstos, 362 acumulados; 353/354 aprovados no último log, correção de ordenação pendente de reteste. Demo incluída em validate_all.py.

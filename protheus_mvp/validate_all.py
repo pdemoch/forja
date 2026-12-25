@@ -17,7 +17,7 @@ def commands(work,scale_pairs=500,model=None):
             jobs.append((file+"/"+company,[file,company]))
     jobs.append(("lot_tradeoff",["lot_tradeoff.py","demo"]))
     for file in ("industrial_integrated.py","service_demo.py","unit_demo.py","transfer_demo.py","economic_demo.py",
-                 "lot_cost_demo.py","manufacturing_cost_demo.py","document_finance_demo.py","industrial_loss_demo.py",
+                 "lot_cost_demo.py","manufacturing_cost_demo.py","document_finance_demo.py","fiscal_demo.py","industrial_loss_demo.py",
                  "resource_demo.py","stress_demo.py","quality_recovery_demo.py"):
         jobs.append((file,[file,"all"]))
     jobs.extend([("cash_zero",["economic_demo.py","empresa_a","--caixa","0"]),
