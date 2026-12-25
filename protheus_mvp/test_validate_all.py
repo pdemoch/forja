@@ -8,6 +8,8 @@ class ValidateAllTests(unittest.TestCase):
         jobs=commands(Path("registry"),12)
         self.assertEqual(jobs[0][1],["-m","unittest","discover","-v"])
         self.assertIn(("scale",["scale_demo.py","all","--pares","12"]),jobs)
+        self.assertIn(("service_demo.py",["service_demo.py","all"]),jobs)
+        self.assertIn(("service_api",["web_service_demo.py"]),jobs)
         self.assertNotIn("oracle_real_model",[k for k,_ in jobs])
     def test_optional_real_model_requires_success(self):
         jobs=commands(Path("registry"),12,"qwen-local")

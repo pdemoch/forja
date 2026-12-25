@@ -3,7 +3,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
-from service_demo import setup,Client,PASSWORD
+from web_service_demo import setup,Client,PASSWORD
 from service_api import Application,Server
 from web_sessions import Sessions,HTTPError
 

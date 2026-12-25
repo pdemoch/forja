@@ -14,7 +14,6 @@ from decimal import Decimal
 from http.cookies import SimpleCookie,CookieError
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-from socketserver import ThreadingMixIn
 from normalizer import require,ConfigurationError
 from connectors import read_json
 from synchronization import Registry,canonical,engine_hash,COMPANY,VERSION
@@ -276,8 +275,12 @@ class Handler(BaseHTTPRequestHandler):
                 raw=self.rfile.read(n)
                 if len(raw)!=n:
                     fail(400,"Corpo incompleto.")
-                body=json_load(raw.decode("utf-8"))
-                exact(body,(),tuple(body) if isinstance(body,dict) else ())
+                try:
+                    body=json_load(raw.decode("utf-8"))
+                except (ValueError,UnicodeError,RecursionError):
+                    fail(400,"JSON inválido.")
+                if not isinstance(body,dict):
+                    fail(400,"Objeto JSON obrigatório.")
             result,cookie=self.server.app.dispatch(method,self.path,body,self.request_token(),self.headers.get("X-CSRF-Token"))
             self.send_json(200,result,cookie)
         except HTTPError as exc:
