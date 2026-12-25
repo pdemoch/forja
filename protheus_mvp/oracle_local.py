@@ -39,7 +39,7 @@ def retrieve(question,limit=4):
             scored.append((score,row["id"],row))
     return [x[2] for x in sorted(scored,key=lambda x:(-x[0],x[1]))[:limit]]
 
-def collect(data,scenario,question,sku=None,financial_report=None):
+def collect(data,scenario,question,sku=None,financial_report=None,topic_override=None,include_knowledge=True):
     require(complete(data) and scenario in SCREENS,"Pipeline ou cenário indisponível")
     require(isinstance(question,str) and 1<=len(question.strip())<=500,"Pergunta deve ter 1 a 500 caracteres")
     snap=data["snapshot"]
@@ -50,7 +50,8 @@ def collect(data,scenario,question,sku=None,financial_report=None):
         sku=names[0] if names else None
     require(sku is None or sku in products,"SKU não cadastrado nesta empresa")
     q=tokens(question)
-    topics=[k for k,v in TOPICS.items() if q&tokens(v)]
+    topics=[k for k,v in TOPICS.items() if q&tokens(v)] if topic_override is None else list(topic_override)
+    require(all(k in TOPICS for k in topics) and len(set(topics))==len(topics),"Especialista não permitido")
     a=data["analysis"]
     sc=a["screens"][scenario]
     p=a["scenario_plan"] if scenario in ("negotiation_only","negotiation_and_residual_new") else a["original_plan"]
@@ -107,8 +108,9 @@ def collect(data,scenario,question,sku=None,financial_report=None):
                 add(topic,"Informe o alias ou campo para consultar mapeamento. Campos MVP_* são lógicos; dicionário local precisa ser homologado.","profile/tables")
             for alias,field in selected[:5]:
                 add(topic,f"{alias}.{field} -> {mapped[alias]['source']}.{mapped[alias]['fields'][field]} (mapeamento da cópia/perfil; não prova campo nativo).","profile/tables/"+alias)
-    for row in retrieve(question):
-        add("knowledge",row["title"]+": "+row["body"],row["source"])
+    if include_knowledge:
+        for row in retrieve(question):
+            add("knowledge",row["title"]+": "+row["body"],row["source"])
     return {"sku":sku,"facts":facts,"topics":topics}
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):

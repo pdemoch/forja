@@ -142,5 +142,77 @@
     "tags": "SX3 perfil mapeamento campo metadados auditoria",
     "kind": "forja_spec",
     "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-docs",
+    "title": "FORJA: conciliação documental",
+    "body": "Pedido original, cancelamento, faturamento e saldo aberto precisam fechar; parcelas e baixas são reconciliadas com a nota. Extrato normalizado homologado, sem cálculo fiscal.",
+    "source": "FISCAL_RECONCILIATION.md",
+    "tags": "SD1 SD2 SE1 SE2 nota fiscal parcela titulo baixa conciliacao",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-acquisition",
+    "title": "FORJA: aquisição e pagamento",
+    "body": "O custo incorporado ao estoque pode diferir do valor devido. Não classificar automaticamente a diferença como imposto ou crédito.",
+    "source": "ACQUISITION_VALUE.md",
+    "tags": "aquisição pagamento custo caixa tributo",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-decisions",
+    "title": "FORJA: governança da decisão",
+    "body": "A proposta arquiva premissas e versão. Autor não pode aprovar a própria proposta; candidato deve ser elegível e não dominado. Não emite ordem no ERP.",
+    "source": "DECISION_REGISTRY.md",
+    "tags": "aprovação governança decisão revisão versão",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-recovery",
+    "title": "FORJA: recuperação de qualidade",
+    "body": "A hipótese de recuperação preserva validade e reserva capacidade; custo do lote, conversão e refugo são conciliados, descarte e caixa separados. Não libera material.",
+    "source": "RECOVERY_FINANCE.md",
+    "tags": "qualidade quarentena recuperação refugo retrabalho",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-network",
+    "title": "FORJA: economia de filiais",
+    "body": "Transferência de mesmo titular preserva custo de origem; transporte aparece uma vez, sem compensar caixa de uma filial com outra.",
+    "source": "BRANCH_FINANCE.md",
+    "tags": "filial transferência transporte caixa origem destino",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-active",
+    "title": "FORJA: versão ativa",
+    "body": "Dados e complementos arquivados são verificados antes do recálculo; versão desatualizada bloqueia por padrão, sem fallback sintético.",
+    "source": "ACTIVE_WORKSPACE.md",
+    "tags": "versão integridade atualização sincronização snapshot",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-service",
+    "title": "FORJA: compromissos comerciais",
+    "body": "Pedidos firmes e previsão residual são separados, com prioridade, prazo e shelf por item quando configurado. Atendimento depois do prazo não apaga violação.",
+    "source": "COMMERCIAL_SERVICE.md",
+    "tags": "comercial pedido cliente atendimento shelf prazo",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-orchestration",
+    "title": "FORJA: especialistas controlados",
+    "body": "O Oráculo preserva resultados e avisos de cada especialista; o modelo destaca IDs de evidências, não executa comandos ou aprova decisões.",
+    "source": "ORCHESTRATION.md",
+    "tags": "oráculo agente especialistas Ollama evidência",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
   }
 ]

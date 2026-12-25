@@ -29,8 +29,10 @@ def commands(work,scale_pairs=500,model=None):
                  ("scale",["scale_demo.py","all","--pares",str(scale_pairs)]),
                  ("sync",["synchronization.py","demo","empresa_a","--raiz",str(work)]),
                  ("active",["active_workspace.py","empresa_a","--raiz",str(work)]),
-                 ("oracle_deterministic",["oracle_local.py","empresa_a","estoque e compras MP-RES","--demo"])])
+                 ("oracle_deterministic",["oracle_local.py","empresa_a","estoque e compras MP-RES","--demo"]),
+                 ("orchestrator_deterministic",["orchestrator.py","empresa_a","estoque e compras MP-RES","--demo"])])
     if model:
+        jobs.append(("orchestrator_real_model",["orchestrator.py","empresa_a","estoque e compras MP-RES","--demo","--modelo",model,"--exigir-modelo"]))
         jobs.append(("oracle_real_model",["oracle_local.py","empresa_a","estoque e compras MP-RES","--demo","--modelo",model,"--exigir-modelo"]))
     return jobs
 
