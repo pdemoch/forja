@@ -64,3 +64,5 @@ Validação be88312: 297 testes OK em 24,979 s e document_finance_demo all (72 c
 Nova entrega [RESOURCE_POLICY.md](protheus_mvp/RESOURCE_POLICY.md): manutenção diária e setup sequencial adicional, demo python -B resource_demo.py all. 314 testes previstos desde 297 confirmados (306 após perdas, +8); execução acumulada pendente por opção do usuário.
 
 Nova entrega [STRESS_TESTING.md](protheus_mvp/STRESS_TESTING.md): choque de demanda, fornecedor, máquina e combinado sobre plano congelado, demo python -B stress_demo.py all. 322 testes previstos (297 confirmados, 25 novos acumulados).
+
+Nova entrega [ACTIVE_WORKSPACE.md](protheus_mvp/ACTIVE_WORKSPACE.md): versão ativa com cadastros arquivados, verificação e recálculo, sem fallback para demo. 327 testes previstos desde 297 confirmados; execução acumulada pendente.

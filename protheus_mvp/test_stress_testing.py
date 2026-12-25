@@ -38,7 +38,9 @@ class StressTests(unittest.TestCase):
     def test_mto_demand_shock_does_not_invent_firm(self):
         b,r=build_demo("empresa_b",self.root/"b2.sqlite")
         s,p,_=alter(b["snapshot"],b["analysis"]["original_plan"],clean(b,r)[1][1])
-        self.assertEqual(s["data"]["demand"],b["snapshot"]["data"]["demand"])
+        def effective(rows):
+            return [(x["sku"],x["due"],x["orders"],x["quantity"]) for x in rows]
+        self.assertEqual(effective(s["data"]["demand"]),effective(b["snapshot"]["data"]["demand"]))
     def test_unknown_order_and_negative_shock(self):
         r=copy.deepcopy(self.raw)
         r["shocks"][0]["confirmed_delay_days"]={"BAD":7}

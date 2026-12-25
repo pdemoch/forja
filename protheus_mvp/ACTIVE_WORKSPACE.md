@@ -1,0 +1,7 @@
+# Versão ativa e recálculo rastreável
+Registry arquiva local_inputs.json com cadastros complementares e roteiros usados na publicação, hash no metadado e verificação de integridade. Versões antigas sem arquivo exigem nova sincronização; não preencher com dados atuais. active_workspace.load(raiz,company,idade,allow_stale=False) fixa versão, verifica perfil/DB/manifesto/resultado/cadastros/engine, recalcula com os cadastros arquivados, compara resumo e confirma que ponteiro não mudou. Falha de atualização, versão desatualizada, adulteração ou motor diferente bloqueia por padrão. Permitir desatualizada explicitamente não permite adulteração ou mistura de empresas. Sem fallback sintético. A cópia é read-only no cálculo; arquivos e DB local precisam de ACL do sistema operacional. Não autentica usuários nem protege contra administrador local malicioso.
+
+CLI:
+    python -B synchronization.py demo empresa_a --raiz "%TEMP%\forja-validacao"
+    python -B active_workspace.py empresa_a --raiz "%TEMP%\forja-validacao"
+Parâmetros opcionais --financeiro JSON, --politica-economica JSON, --fornecedores JSON, --transferencias JSON, --idade-maxima, --permitir-desatualizada. Os parâmetros econômicos externos ainda são fornecidos por execução e não arquivados automaticamente; não confundir recálculo do snapshot operacional com publicação da decisão econômica. economic_portfolio recebe entries/local para todos os candidatos. 5 testes novos previstos. Perfil, fonte e cadastros da POC precisam ser homologados; conexão sozinha não valida semântica.

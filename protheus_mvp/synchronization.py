@@ -154,6 +154,8 @@ class Registry:
                 p,_=open_snapshot(self.version_path(active["id"]))
                 require(p["company_id"]==self.company,"Empresa da versão divergente")
                 require(digest(self.version_path(active["id"])/"calculation.json")==active["metadata"]["calculation_sha256"],"Resultado alterado")
+                if "local_archive_sha256" in active["metadata"]:
+                    require(digest(self.version_path(active["id"])/"local_inputs.json")==active["metadata"]["local_archive_sha256"],"Cadastros arquivados alterados")
                 integrity=True
             except (ConfigurationError,ValueError,KeyError,TypeError,OSError):
                 stale=True
@@ -198,6 +200,7 @@ class Registry:
                             old=self.version_path(previous["id"])
                             open_snapshot(old)
                             require(digest(old/"calculation.json")==previous["metadata"]["calculation_sha256"],"Resultado ativo alterado")
+                            require(digest(old/"local_inputs.json")==previous["metadata"].get("local_archive_sha256"),"Cadastros ativos alterados")
                             db.execute("UPDATE active SET verified_at=?,verified_extraction=? WHERE singleton=1",(now(),manifest["extracted_at"]))
                             self.event(db,started,"unchanged",previous["id"],"Conteúdo, perfil e cadastros iguais; cálculo anterior reutilizado.",[])
                             db.commit()
@@ -214,9 +217,10 @@ class Registry:
                     require(not failed,"Etapas obrigatórias bloqueadas: "+"; ".join(k+": "+stages[k]["detail"] for k in failed))
                     result=summary(data)
                     write_json(candidate/"calculation.json",result)
+                    write_json(candidate/"local_inputs.json",json.loads(canonical({"entries":entries,"local":local})))
                     version=uuid.uuid4().hex
                     meta={"tables":tables,"stage_status":{k:v["status"] for k,v in stages.items()},"local_inputs_sha256":inputs_hash,
-                          "calculation_sha256":digest(candidate/"calculation.json"),"engine_sha256":engine_hash(),
+                          "calculation_sha256":digest(candidate/"calculation.json"),"local_archive_sha256":digest(candidate/"local_inputs.json"),"engine_sha256":engine_hash(),
                           "source_kind":manifest["source_kind"],"changed_tables":changed,"require_capacity":require_capacity}
                     published=now()
                     # Move completed immutable-by-convention directory first.

@@ -157,8 +157,9 @@ def dominates(a,b):
     pairs=[(a["axes"][k],b["axes"][k]) for k in minimize]+[(b["axes"][k],a["axes"][k]) for k in maximize]
     return all(x<=y for x,y in pairs) and (any(x<y for x,y in pairs) or set(a["blocked_fixed"])<set(b["blocked_fixed"]))
 
-def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=None):
-    original=run_pipeline(profile,database)
+def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=None,entries=(),local=None):
+    entries=list(entries)
+    original=run_pipeline(profile,database,entries,local)
     require(complete(original),"Pipeline original incompleto")
     snap=original["snapshot"]
     inputs=financial.validate_inputs(finance,snap)
@@ -190,7 +191,7 @@ def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=
                 items[sku]=x["policy"]
                 if x["shelf"] is not None:
                     p["lot_control"]["items"][sku]["new_shelf_days"]=x["shelf"]
-            d=run_pipeline(p,database)
+            d=run_pipeline(p,database,entries,local)
         else:
             d=original
         if not complete(d):
