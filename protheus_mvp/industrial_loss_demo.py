@@ -22,7 +22,8 @@ def build_demo(company,path):
         good=op["completed"]
         sku=op["sku"]
         key=op["id"]
-        component=next(x["component"] for x in s["data"]["bom"] if x["parent"]==sku)
+        components=sorted({x["component"] for x in s["data"]["bom"] if x["parent"]==sku})
+        require(bool(components),"OP fictícia sem componentes")
         rows.append({"op_id":key,"sku":sku,"unit":products[sku]["unit"],"completed_on":op["last_posting"],
                      "baseline_approved_on":"2026-01-01","baseline_source":"Ficha padrão fictícia anterior à OP",
                      "source":"Apontamento de qualidade fictício","evidence":key+"/quality",
@@ -30,7 +31,7 @@ def build_demo(company,path):
                      "standard_yield":"0.95","materials_complete_attested":True,
                      "materials":[{"sku":component,"unit":products[component]["unit"],"actual_quantity":str(good*2+10),
                                    "actual_cost":str((good*2+10)*11),"standard_quantity_per_good":2,"standard_unit_cost":10,
-                                   "source":"Consumo e valor fictícios, exemplo de componente agregado","evidence":key+"/material"}],
+                                   "source":"Consumo e padrão históricos fictícios","evidence":key+"/material/"+component} for component in components],
                      "conversion":{"standard_per_good":2,"ordinary_actual":str(good*2+20),"rework_actual":35,"disposal_actual":15,
                                    "source":"Conversão fictícia segregada","evidence":key+"/conversion","no_overlap_attested":True}})
     raw={"company_id":company,"as_of":s["snapshot_date"],"currency":"BRL","period_start":"2026-01-01","source":"Amostra industrial fictícia","scope_complete":False,"orders":rows}

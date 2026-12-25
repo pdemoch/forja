@@ -23,8 +23,8 @@ class IndustrialLossTests(unittest.TestCase):
             self.assertTrue(r["orders"])
             for x in r["orders"]:
                 self.assertEqual(x["quantities"]["scrap"],10)
-                self.assertEqual(x["axes"]["material_usage"],100)
-                self.assertEqual(x["axes"]["material_price"],2*x["quantities"]["good"]+10)
+                self.assertEqual(x["axes"]["material_usage"],100*len(x["materials"]))
+                self.assertEqual(x["axes"]["material_price"],(2*x["quantities"]["good"]+10)*len(x["materials"]))
                 self.assertEqual(x["axes"]["ordinary_conversion"],20)
                 self.assertEqual(x["variance"],sum(x["axes"].values()))
                 self.assertEqual(x["variance"],x["actual_cost"]-x["standard_cost"])
@@ -69,7 +69,8 @@ class IndustrialLossTests(unittest.TestCase):
     def test_signed_favorable_variance(self):
         raw=copy.deepcopy(self.raw)
         row=raw["orders"][0]
-        row["materials"][0]["actual_cost"]=1
+        for material in row["materials"]:
+            material["actual_cost"]=1
         r=evaluate(self.data,raw)
         self.assertLess(r["orders"][0]["variance"],0)
         self.assertLess(r["favorable_order_variances"],0)
