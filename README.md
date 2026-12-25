@@ -68,3 +68,5 @@ Nova entrega [STRESS_TESTING.md](protheus_mvp/STRESS_TESTING.md): choque de dema
 Nova entrega [ACTIVE_WORKSPACE.md](protheus_mvp/ACTIVE_WORKSPACE.md): versão ativa com cadastros arquivados, verificação e recálculo, sem fallback para demo. 327 testes previstos desde 297 confirmados; execução acumulada pendente.
 
 Nova entrega [SCALE.md](protheus_mvp/SCALE.md): banco SQLite de escala com 1006 SKUs por empresa por padrão e otimizações de índices; demo python -B scale_demo.py all --pares 500. 332 testes previstos, execução acumulada pendente.
+
+Nova entrega [ORACLE_LOCAL.md](protheus_mvp/ORACLE_LOCAL.md): base inicial TOTVS e FORJA, especialistas determinísticos, seleção de evidências por Ollama opcional, autenticação CLI por empresa e memória escopada. 340 testes previstos, não executados. Demo python -B oracle_local.py empresa_a "estoque e compras MP-RES" --demo.

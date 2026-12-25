@@ -1,0 +1,128 @@
+[
+  {
+    "id": "totvs-bom",
+    "title": "TOTVS: vigência da estrutura",
+    "body": "G1_INI e G1_FIM delimitam a vigência de componentes; a data prevista de início C2_DATPRI participa da seleção para empenho. Homologar versões e customizações.",
+    "source": "https://centraldeatendimento.totvs.com/hc/pt-br/articles/56866122772243-Manufatura-Linha-Protheus-SIGAPCP-Validade-do-componente-na-estrutura",
+    "tags": "estrutura BOM SG1 SC2 empenho validade componente",
+    "kind": "official_summary",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "totvs-pc",
+    "title": "TOTVS: saldo de pedido de compra",
+    "body": "O saldo a receber do pedido é condicionado pela quantidade já atendida registrada em C7_QUJE. Verificar resíduo, devoluções, unidade e status antes de considerar o saldo como suprimento.",
+    "source": "https://centraldeatendimento.totvs.com/hc/pt-br/articles/22761126701975--Documenta%C3%A7%C3%B5es-Not%C3%ADcias-Cross-Segmentos-Totvs-Backoffice-Protheus-SIGACOM-MATA121-Como-o-sistema-controla-o-saldo-que-falta-para-receber-do-pedido-de-compra",
+    "tags": "SC7 C7_QUANT C7_QUJE compra pedido saldo recebimento",
+    "kind": "official_summary",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "totvs-lotes",
+    "title": "TOTVS: rastreabilidade",
+    "body": "SB8 contém saldos por lote/sublote; SD5 registra movimentações rastreadas em conjunto com movimentos das tabelas principais. Conciliar SB2 com SB8 e validar rastreabilidade na instalação.",
+    "source": "https://centraldeatendimento.totvs.com/hc/pt-br/articles/235078488-Cross-Segmento-Backoffice-Linha-Protheus-SIGAEST-Como-s%C3%A3o-gravados-dados-de-Movimentos-e-Saldos-de-Lotes-e-Sublotes",
+    "tags": "estoque SB2 SB8 SD5 lote sublote rastreabilidade",
+    "kind": "official_summary",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "totvs-validade",
+    "title": "TOTVS: validade do lote",
+    "body": "B8_DTVALID guarda a validade na SB8; BF_DATAVEN não é a referência vigente descrita no artigo. Validar qualidade e saldo separadamente.",
+    "source": "https://centraldeatendimento.totvs.com/hc/pt-br/articles/15360171608215-Cross-Segmento-Backoffice-Linha-Protheus-SIGAEST-MATA226-campo-BF-DATAVEN-n%C3%A3o-apresenta-a-Data-de-Validade-dos-Lotes",
+    "tags": "B8_DTVALID SB8 vencimento validade FEFO shelf",
+    "kind": "official_summary",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "totvs-setup",
+    "title": "TOTVS: preparação de recurso",
+    "body": "G2_SETUP corresponde ao tempo de preparação usado na carga de máquina. A unidade de tempo depende da configuração do PCP; mapear para minutos e homologar a conversão.",
+    "source": "https://centraldeatendimento.totvs.com/hc/pt-br/articles/360041123514-Manufatura-Linha-Protheus-SIGAPCP-Campo-G2-SETUP",
+    "tags": "SG2 G2_SETUP maquina setup capacidade minutos",
+    "kind": "official_summary",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "totvs-mrp",
+    "title": "TOTVS: necessidades de produção e compras",
+    "body": "A explosão de necessidades distingue componentes fabricados e comprados; parâmetros de lote influenciam dimensionamento das OPs. A FORJA calcula hipóteses sem gerar ordens no ERP.",
+    "source": "https://centraldeatendimento.totvs.com/hc/pt-br/articles/56894237082131-Manufatura-Linha-Protheus-SIGAPCP-C%C3%A1lculo-das-necessidades-de-Produ%C3%A7%C3%A3o-Compras",
+    "tags": "MRP compra producao lote minimo componente estrutura",
+    "kind": "official_summary",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "totvs-empenho",
+    "title": "TOTVS: validação de saldo no empenho",
+    "body": "A validação de disponibilidade depende de como a reserva de lote/endereço é efetuada; abertura de OP não prova material disponível. A FORJA verifica saldo e capacidade na cópia.",
+    "source": "https://centraldeatendimento.totvs.com/hc/pt-br/articles/56854472894867-Manufatura-Linha-Protheus-SIGAPCP-Valida%C3%A7%C3%A3o-de-saldo-no-empenho-do-material",
+    "tags": "SD4 empenho OP estoque reserva lote",
+    "kind": "official_summary",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-economia",
+    "title": "FORJA: decisão econômica",
+    "body": "Compra evitável não é lucro; margem, perda por vencimento, descarte, estoque e caixa são eixos separados. Fronteira não dominada não é uma autorização.",
+    "source": "ECONOMIC_PORTFOLIO.md",
+    "tags": "margem caixa lucro custo financeiro CFO compra",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-perdas",
+    "title": "FORJA: perdas históricas",
+    "body": "Saída boa deve conciliar com OP e SD3. Variância de uso/preço e despesas adicionais de retrabalho/descarte não duplicam custo de material; desvio não é economia comprovada.",
+    "source": "INDUSTRIAL_LOSSES.md",
+    "tags": "refugo perdas retrabalho rendimento custo historico",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-risco",
+    "title": "FORJA: teste de estresse",
+    "body": "Choques de demanda, fornecedor e recurso reexecutam a triagem de um plano congelado, sem probabilidades ou novas decisões automáticas.",
+    "source": "STRESS_TESTING.md",
+    "tags": "risco estresse atraso demanda incerteza simulacao",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-recursos",
+    "title": "FORJA: manutenção e sequência",
+    "body": "Paradas reduzem calendário bruto; matriz de setup adicional exige família e estado diário explícitos. Não representa sequência ótima ou horários intradiários.",
+    "source": "RESOURCE_POLICY.md",
+    "tags": "manutencao setup sequencia maquina capacidade",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-dados",
+    "title": "FORJA: dados e integração",
+    "body": "Campos MVP_* são campos lógicos do contrato; não presuma existência nativa. Perfil e dicionário da instalação precisam ser homologados; ERP somente leitura.",
+    "source": "NORMALIZATION.md",
+    "tags": "SX3 dicionario campos mapeamento Protheus POC",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-lotes",
+    "title": "FORJA: lotes e shelf",
+    "body": "Saldo físico não garante disponibilidade: conciliação por lote, qualidade liberada e validade residual restringem atendimento. Recebimentos futuros são hipóteses.",
+    "source": "LOT_INVENTORY.md",
+    "tags": "FEFO estoque validade qualidade shelf lote",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  },
+  {
+    "id": "forja-financeiro",
+    "title": "FORJA: documento e caixa",
+    "body": "Preços e parcelas por documento preservam condições da carteira; saldo não faturado e títulos de abertura exigem conciliação homologada. Não é conciliação fiscal automática.",
+    "source": "DOCUMENT_FINANCE.md",
+    "tags": "financeiro documento titulo parcela pagamento recebimento",
+    "kind": "forja_spec",
+    "reviewed": "2026-12-25"
+  }
+]
