@@ -23,6 +23,7 @@ import hourly
 from lot_inventory import pools
 from commercial_service import Queue
 from manufacturing_yield import details as yield_details
+import resource_policy
 
 ZERO = Decimal(0)
 ONE = timedelta(days=1)
@@ -63,6 +64,10 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             "Plano e snapshot incompatíveis")
     first,last = date.fromisoformat(snapshot["snapshot_date"]),date.fromisoformat(snapshot["horizon_end"])
     first_s,last_s = first.isoformat(),last.isoformat()
+    data = snapshot["data"]
+    gross_calendar=dict(calendar)
+    calendar,maintenance,setup=resource_policy.prepare(data,routes,calendar,shift_windows)
+    last_group={}
     hourly_mode=shift_windows is not None
     windows={}
     booked=defaultdict(list)
@@ -229,6 +234,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                 required[sku] += amount
             reasons = []
             assignments=[]
+            setup_event=None
             if not route:
                 reasons.append({"type":"missing_route"})
             elif hourly_mode:
@@ -239,7 +245,8 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                 reasons.extend(errors)
             else:
                 key = (route["resource"],d)
-                load = route["setup_minutes"] + route["minutes_per_unit"]*job.get("process_quantity",job["quantity"])
+                extra,setup_event=resource_policy.transition(setup,last_group,key[0],d,job["sku"])
+                load = route["setup_minutes"] + route["minutes_per_unit"]*job.get("process_quantity",job["quantity"])+extra
                 if key not in calendar:
                     reasons.append({"type":"missing_calendar","resource":key[0]})
                 elif load>calendar[key]-used[key]:
@@ -267,19 +274,22 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                     used[op["resource"],op["date"]]+=op["minutes"]
             else:
                 used[key] += load
+                if setup_event is not None:
+                    last_group[key]=setup_event["to"]
             if job["finish"]<=last_s:
                 supply[job["finish"]].append((job["sku"],job["quantity"],job["id"],"production",None))
             if hourly_mode or "operations" in route:
                 results[job["id"]]={"status":"passes_fixed_date_screen","reasons":[],"resource":assignments[0]["resource"],"load_minutes":sum((op["minutes"] for op in assignments),ZERO),"operations":assignments}
             else:
                 results[job["id"]] = {"status":"passes_fixed_date_screen","reasons":[],
-                                      "resource":route["resource"],"load_minutes":load}
+                                      "resource":route["resource"],"load_minutes":load,**({"sequence_setup":setup_event} if setup_event is not None else {})}
         inventory.append({"date":d,"stock":dict(stock),"commercial_backlog":dict(backlog)})
     for pool in lot_pools.values():
         pool.assert_conservation()
     capacity = [{"resource":res,"date":d,"available_minutes":available,
                  "target_minutes":target_load[res,d],"allocated_minutes":used[res,d],
-                 "overload_minutes":max(ZERO,target_load[res,d]-available)}
+                 "overload_minutes":max(ZERO,target_load[res,d]-available),
+                 **({"gross_minutes":gross_calendar[res,d],"maintenance_minutes":maintenance.get((res,d),ZERO)} if "resource_policy" in data else {})}
                 for (res,d),available in sorted(calendar.items()) if first_s<=d<=last_s]
     return {"company_id":snapshot["company_id"],"scenario":("conditional_existing_and_new" if include_proposed_purchases else "conditional_existing_only") if data.get("conditional_receipts") else ("conditional_purchases" if include_proposed_purchases else "confirmed_only"),
             "orders":[{**{k:v for k,v in job.items() if k not in ("materials","priority","unsupported_commitment_dates")},**results[key]}
@@ -288,6 +298,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             **({"lot_events":{sku:pool.events for sku,pool in lot_pools.items()},"lot_opening_exclusions":data["lot_control"]["exclusions"],"lot_ending":{sku:[dict(x) for x in pool.lots if x["remaining"]] for sku,pool in lot_pools.items()}} if lot_pools else {}),
             **({"commercial_service":service.report()} if service is not None else {}),
             **({"material_issues":material_issues} if trace_cost else {}),
+            **({"resource_policy":data["resource_policy"]} if "resource_policy" in data else {}),
             **({"transfer_receipts":list(data["transfer_receipts"]),"transfer_assumption":True} if data.get("transfer_receipts") else {}),
             **({"timing_mode":"hourly","shift_source":"explicit_dated_windows"} if hourly_mode else {}),
             "limitations":["Triagem de datas fixas: não reprograma OPs bloqueadas.",

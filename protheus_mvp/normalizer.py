@@ -360,6 +360,8 @@ def _normalize(profile, database):
         normalize_lots(profile,reader,payload,sr,location,snapshot.isoformat())
         from commercial_service import parse_policy
         parse_policy(profile,payload)
+        from resource_policy import parse as parse_resources
+        parse_resources(profile,payload,snapshot.isoformat(),end.isoformat())
         if strategy!="legacy" or planned_production:
             payload["planned_production"]=planned_production
         for key, rows in payload.items():
