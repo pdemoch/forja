@@ -77,6 +77,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
     data = snapshot["data"]
     require(planning.get("conditional_receipts",[])==data.get("conditional_receipts",[]),"Hipóteses de recebimento incompatíveis")
     require(planning.get("transfer_receipts",[])==data.get("transfer_receipts",[]),"Hipótese de transferência incompatível")
+    require(planning.get("recovery_receipts",[])==data.get("recovery_receipts",[]),"Hipótese de recuperação incompatível")
     products = data["products"]
     jobs = {}
     by_start = defaultdict(list)
@@ -96,6 +97,9 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
     for r in data.get("transfer_receipts",[]):
         if first_s<=r["due"]<=last_s:
             supply[r["due"]].append((r["sku"],r["quantity"],r["id"],"transfer_receipts",None))
+    for r in data.get("recovery_receipts",[]):
+        if first_s<=r["due"]<=last_s:
+            supply[r["due"]].append((r["sku"],r["quantity"],r["id"],"recovery_receipts",None))
     for p in planning["proposals"]:
         if p["kind"]!="purchase":
             continue
@@ -300,6 +304,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             **({"material_issues":material_issues} if trace_cost else {}),
             **({"resource_policy":data["resource_policy"]} if "resource_policy" in data else {}),
             **({"transfer_receipts":list(data["transfer_receipts"]),"transfer_assumption":True} if data.get("transfer_receipts") else {}),
+            **({"recovery_actions":list(data["recovery_actions"]),"recovery_receipts":list(data.get("recovery_receipts",[]))} if data.get("recovery_actions") else {}),
             **({"timing_mode":"hourly","shift_source":"explicit_dated_windows"} if hourly_mode else {}),
             "limitations":["Triagem de datas fixas: não reprograma OPs bloqueadas.",
                            "Horários explícitos; operação indivisível, sem atravessar pausa ou meia-noite; minutos arredondados para cima. Carga alvo ilustrativa no dia inicial; entrada de produto apenas na data alvo." if hourly_mode else "Roteiro simples: carga no início. Roteiro canônico múltiplo: uma operação por dia, alternativas autorizadas, sem sequência intradiária.",

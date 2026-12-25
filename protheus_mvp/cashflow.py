@@ -158,6 +158,7 @@ def fulfillments(snapshot,screen):
     return output
 
 def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_outflows=(),document_terms=None):
+    require(not screen.get("recovery_actions"),"Recuperação de qualidade exige valoração financeira específica; use comparação de custo da recuperação")
     first,last=snapshot["snapshot_date"],snapshot["horizon_end"]
     events=[]
     missing=[]

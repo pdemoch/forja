@@ -72,3 +72,5 @@ Nova entrega [SCALE.md](protheus_mvp/SCALE.md): banco SQLite de escala com 1006 
 Nova entrega [ORACLE_LOCAL.md](protheus_mvp/ORACLE_LOCAL.md): base inicial TOTVS e FORJA, especialistas determinísticos, seleção de evidências por Ollama opcional, autenticação CLI por empresa e memória escopada. 340 testes previstos, não executados. Demo python -B oracle_local.py empresa_a "estoque e compras MP-RES" --demo.
 
 Nova entrega [BRANCH_NETWORK.md](protheus_mvp/BRANCH_NETWORK.md): dois planejamentos independentes com transferência rastreada e proteção do cedente, demo python -B branch_demo.py. 345 testes previstos, não executados; rede global e fiscal ainda abertas.
+
+Nova entrega [QUALITY_RECOVERY.md](protheus_mvp/QUALITY_RECOVERY.md): recuperação condicional de quarentena com capacidade reservada, refugo e validade, demo python -B quality_recovery_demo.py all. 351 testes previstos, execução acumulada pendente.

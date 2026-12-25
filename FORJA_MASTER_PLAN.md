@@ -79,3 +79,5 @@ Revisão da fatia comercial: conciliação explícita dos eventos de atendimento
 25/12/2026: ORACLE_LOCAL.md: base inicial com 7 cartões oficiais TOTVS e 7 especificações, busca lexical, especialistas determinísticos, Ollama local seleciona IDs com fallback, autenticação CLI scrypt por empresa e memória por versão/usuário, sem SQL/escrita. 8 testes novos previstos (340 totais). Não é base completa Protheus, RAG semântico, agente autônomo ou segurança web. Testes mockados; Ollama real ainda não validado.
 
 25/12/2026: BRANCH_NETWORK.md: primeira fatia entre duas filiais independentes de titularidade declarada, lote transferido, replay conjunto e proteção de serviço/OP/segurança/compras na origem. 5 novos testes previstos (345 totais). Não é rede global, margem/caixa consolidados nem integração fiscal.
+
+25/12/2026: QUALITY_RECOVERY.md: primeira fatia de recuperação futura de lote em quarentena sem componentes adicionais, capacidade reservada, saída boa/refugo e validade preservada. 6 novos testes previstos (351 totais). Custo incremental separado; caixa e margem da recuperação não integrados. Não equivale a liberação de qualidade.

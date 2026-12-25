@@ -74,6 +74,7 @@ def combine(values):
     return None if any(x is None for x in values) else sum(values,ZERO)
 
 def evaluate(snapshot,screen,params,policy,lot_policy,terms,document_terms=None):
+    require(not screen.get("recovery_actions"),"Recuperação de qualidade exige valoração financeira específica; use comparação de custo da recuperação")
     data=snapshot["data"]
     first,last=snapshot["snapshot_date"],snapshot["horizon_end"]
     require("material_issues" in screen and "commercial_service" in screen,"Trilha de custeio ausente")

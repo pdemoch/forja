@@ -37,6 +37,7 @@ def clean(snapshot,raw):
     return {"source":text(raw["source"],"Fonte da política"),"opening":opening,"production":prod}
 
 def value(snapshot,screen,params,policy,new_terms,document_terms=None):
+    require(not screen.get("recovery_actions"),"Recuperação de qualidade exige valoração financeira específica; use comparação de custo da recuperação")
     data=snapshot["data"]
     tracked=data["lot_control"]["policy"]
     first,last=snapshot["snapshot_date"],snapshot["horizon_end"]

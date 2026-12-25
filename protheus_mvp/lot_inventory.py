@@ -90,6 +90,7 @@ class Pool:
         c=data["lot_control"]
         self.policy=c["policy"][sku]
         self.transfer_expiry={r["id"]:r["expiry"] for r in data.get("transfer_receipts",[]) if r["sku"]==sku}
+        self.recovery_expiry={r["id"]:r["expiry"] for r in data.get("recovery_receipts",[]) if r["sku"]==sku}
         self.lots=[{**x,"remaining":x["quantity"],"origin":"opening"} for x in c["opening"][sku]]
         require(self.stock()==data["stock"][sku]["physical"],"Saldo agregado alterado sem lote: "+sku)
         self.events=[]
@@ -103,6 +104,9 @@ class Pool:
                 self.events.append({"type":"expiry","sku":self.sku,"lot":x["id"],"date":when,"quantity":x["remaining"],"origin":x["origin"]})
                 x["remaining"]=ZERO
     def shelf(self,origin,ref,when,order_id=None):
+        if origin=="recovery_receipts":
+            require(ref in self.recovery_expiry,"Validade da recuperação ausente: "+ref)
+            return self.recovery_expiry[ref]
         if origin=="transfer_receipts":
             require(ref in self.transfer_expiry,"Validade da transferência ausente: "+ref)
             return self.transfer_expiry[ref]
