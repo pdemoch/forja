@@ -232,7 +232,7 @@ def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=
         if not complete(d):
             candidates.append({"supplier_choices":identity,"status":"blocked","stages":d["stages"]})
             continue
-        for k in ("production","planned_production","confirmed_receipts","pending_purchases","purchase_requests","demand","stock","bom","commercial_service"):
+        for k in ("production","planned_production","confirmed_receipts","pending_purchases","purchase_requests","demand","stock","bom","commercial_service","mapped_fiscal_status","mapped_fiscal_extract"):
             require(snap["data"].get(k)==d["snapshot"]["data"].get(k),"Carteira ou base alterada: "+k)
         terms={sku:{"unit_cost":x["unit_cost"],"purchase_days":policy["terms"][sku][x["id"]],"source":x["policy"]["source"],
                     **({"payable_unit_amount":policy["payable_quotes"][sku][x["id"]]} if sku in policy["payable_quotes"] else {})} for sku,x in choices.items()}

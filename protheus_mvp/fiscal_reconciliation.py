@@ -136,6 +136,7 @@ def reconcile(snapshot,raw):
 def verify_opening(report,cash,metadata):
     expected={x["id"]:(x["due"],x["direction"],x["amount"]) for x in report["opening_events"]}
     actual={x["id"]:(x["date"],x["direction"],x["amount"]) for x in cash["opening_events"]}
+    require(len(actual)==len(cash["opening_events"]) and len(expected)==len(report["opening_events"]),"Identidade de título de abertura duplicada")
     require(expected==actual,"Títulos de abertura não conciliam com extrato fiscal")
     def identities(rows):
         return {k:(v["document"],v["installment"],v["issued"]) for k,v in rows.items()}

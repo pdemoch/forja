@@ -110,7 +110,7 @@ def events(kind,row,p,when,direction):
         value=target-(amount-remaining)
         remaining-=value
         if value:
-            result.append({"id":row["id"]+"/installment/"+str(i),"document_id":row.get("order_id",row["id"]),"sku":row["sku"],"kind":kind,
+            result.append({"id":kind+"/"+row["id"]+"/"+when+"/installment/"+str(i),"document_id":row.get("order_id",row["id"]),"sku":row["sku"],"kind":kind,
                            "date":(date.fromisoformat(when)+timedelta(days=days)).isoformat(),"operational_date":when,"direction":direction,
                            "quantity":row["quantity"],"amount":value,"source":p["source"],"installment":i})
     require(remaining==ZERO,"Parcelas não conciliadas")

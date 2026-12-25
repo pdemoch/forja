@@ -93,8 +93,12 @@ def fulfillments(snapshot,screen):
         events=screen["commercial_service"]["events"]
         consumed=defaultdict(lambda:ZERO)
         fulfilled_by_day=defaultdict(lambda:ZERO)
+        seen=set()
         for r in events:
             require(r["id"] in expected,"Atendimento de pedido desconhecido")
+            key=(r["id"],r["date"])
+            require(key not in seen,"Atendimento por item/dia duplicado")
+            seen.add(key)
             x=expected[r["id"]]
             require(r["sku"]==x["sku"] and r["kind"]==x["kind"] and r["original_due"]==x["due"] and r["order_id"]==x["order_id"] and x["active_date"]<=r["date"]<=snapshot["horizon_end"] and r["quantity"]>ZERO,"Atendimento por pedido divergente")
             consumed[r["id"]]+=r["quantity"]
