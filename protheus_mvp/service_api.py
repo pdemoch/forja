@@ -29,6 +29,8 @@ MAX_BODY=65536
 MAX_RESPONSE=2*1024*1024
 CONFIG_KEYS={"version","finance","policy","suppliers","transfers","dictionary","stress"}
 FIN_ROLES={"finance","admin"}
+WEB=Path(__file__).resolve().parent/"web"
+ASSETS={"/":("index.html","text/html; charset=utf-8"),"/assets/forja.css":("forja.css","text/css; charset=utf-8"),"/assets/forja.js":("forja.js","text/javascript; charset=utf-8"),"/assets/mark.svg":("mark.svg","image/svg+xml")}
 
 def exact(raw,required=(),optional=()):
     if not isinstance(raw,dict) or not set(required)<=set(raw)<=set(required)|set(optional):
@@ -54,7 +56,9 @@ def json_load(raw):
     return json.loads(raw,object_pairs_hook=pairs,parse_constant=constant)
 
 class Application:
-    def __init__(self,root,access_path,configuration,clock=None):
+    def __init__(self,root,access_path,configuration,clock=None,demo_mode=False):
+        require(type(demo_mode) is bool,"Modo inválido")
+        self.demo_mode=demo_mode
         self.root=Path(root).resolve()
         self.access_path=Path(access_path).resolve()
         require(isinstance(configuration,dict) and set(configuration)=={"companies","model"},"Configuração de serviços inválida")
@@ -97,14 +101,14 @@ class Application:
             token2,result=self.sessions.login(body["user"],body["password"],body["company"])
             if token!=token2:
                 self.sessions.revoke(token)
-            return result,token2
+            return {**result,"demo":self.demo_mode,"model_enabled":self.model is not None},token2
         actor=self.sessions.get(token,csrf,post=method=="POST")
         if method=="POST" and path==API+"/logout":
             exact(body)
             self.sessions.revoke(token)
             return {"status":"logged_out"},""
         if method=="GET" and path==API+"/session":
-            return actor,None
+            return {**actor,"demo":self.demo_mode,"model_enabled":self.model is not None},None
         if method=="GET" and path==API+"/status":
             return self.status(actor),None
         if not self.work.acquire(blocking=False):
@@ -131,6 +135,32 @@ class Application:
             w=self.workspace(actor);products=w["data"]["snapshot"]["data"]["products"]
             rows=[{"sku":k,"name":v["name"],"unit":v["unit"],"kind":v["kind"]} for k,v in sorted(products.items()) if q.casefold() in (k+" "+v["name"]).casefold()]
             return {"company":company,"version":w["version"],"total":len(rows),"rows":rows[offset:offset+limit]}
+        if method=="POST" and path==API+"/operations":
+            exact(body,("kind",),("scenario","offset","limit","query","blocked_only"))
+            kind=body["kind"];name=scenario(body)
+            offset=body.get("offset",0);limit=body.get("limit",50);q=body.get("query","")
+            blocked=body.get("blocked_only",False)
+            if kind not in ("purchases","production","capacity","stock") or type(offset) is not int or type(limit) is not int or not 0<=offset<=1000000 or not 1<=limit<=100 or not isinstance(q,str) or len(q)>100 or type(blocked) is not bool or (blocked and kind!="production"):
+                fail(400,"Filtro operacional inválido.")
+            w=self.workspace(actor);d=w["data"];s=d["snapshot"];a=d["analysis"];sc=a["screens"][name]
+            products=s["data"]["products"];p=a["scenario_plan"] if name in ("negotiation_only","negotiation_and_residual_new") else a["original_plan"]
+            if kind=="purchases":
+                proposals={x["id"]:x for x in p["proposals"] if x["kind"]=="purchase"}
+                rows=[{**x,"kind":"new_purchase","unit":products[x["sku"]]["unit"],"release_date":proposals[x["id"]]["release_date"]} for x in sc["purchase_scenario"]]
+                rows.extend({**x,"kind":"negotiation","unit":products[x["sku"]]["unit"],"target":x["due"],"conditional_arrival":x["due"],"included":True} for x in sc["conditional_receipts"])
+            elif kind=="production":
+                rows=[{**x,"unit":products[x["sku"]]["unit"]} for x in sc["orders"] if not blocked or x["status"]=="blocked"]
+            elif kind=="capacity":
+                rows=sc["capacity"]
+            else:
+                end=sc["inventory"][-1]
+                rows=[{"sku":k,"name":v["name"],"unit":v["unit"],"opening":s["data"]["stock"][k]["physical"],
+                       "excluded":s["data"]["stock"][k]["excluded"],"ending":end["stock"][k],"backlog":end["commercial_backlog"][k],
+                       "first_shortage":p["inventory"][k]["exposure_first_shortage"],
+                       "expiry":sum((e["quantity"] for e in sc.get("lot_events",{}).get(k,[]) if e["type"]=="expiry"),Decimal(0)) if k in sc.get("lot_events",{}) else None} for k,v in sorted(products.items())]
+            rows=[x for x in rows if q.casefold() in " ".join(str(x.get(k,"")) for k in ("sku","id","name","resource","status")).casefold()]
+            return {"company":company,"version":w["version"],"scenario":name,"kind":kind,"total":len(rows),"rows":rows[offset:offset+limit],
+                    "limitations":["Triagem e propostas condicionais, não execução no ERP. Quantidades de SKUs diferentes não são somadas."]}
         if method=="POST" and path==API+"/sku":
             exact(body,("sku",),("scenario",))
             w=self.workspace(actor);d=w["data"];a=d["analysis"];s=d["snapshot"];sku=body["sku"];name=scenario(body)
@@ -290,6 +320,33 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             self.send_json(500,{"error":"Falha interna. Consulte o operador."})
     def do_GET(self):
+        if self.path in ASSETS:
+            if self.headers.get_all("Host")!=[self.server.host] or self.headers.get("Sec-Fetch-Site") in ("cross-site","same-site"):
+                self.send_json(403,{"error":"Origem não permitida."})
+                return
+            origin=self.headers.get_all("Origin")
+            if origin is not None and origin!=[self.server.origin]:
+                self.send_json(403,{"error":"Origem não permitida."})
+                return
+            filename,mime=ASSETS[self.path]
+            try:
+                raw=(WEB/filename).read_bytes()
+            except OSError:
+                self.send_json(404,{"error":"Recurso indisponível."})
+                return
+            self.send_response(200)
+            self.send_header("Content-Type",mime)
+            self.send_header("Content-Length",str(len(raw)))
+            self.send_header("Cache-Control","no-store")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("X-Frame-Options","DENY")
+            self.send_header("Referrer-Policy","no-referrer")
+            self.send_header("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+            self.send_header("Connection","close")
+            self.end_headers()
+            self.close_connection=True
+            self.wfile.write(raw)
+            return
         self.handle_api("GET")
     def do_POST(self):
         self.handle_api("POST")
