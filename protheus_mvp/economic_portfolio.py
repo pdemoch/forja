@@ -31,7 +31,7 @@ MINIMIZE=("purchase_commitment","transfer_cost","expiry_reference","disposal_cos
 MAXIMIZE=("firm_contribution","forecast_contribution","net_cash_firm")
 
 def clean_policy(snapshot,raw,cash_policy=None):
-    require(isinstance(raw,dict) and {"source","minimum_cash","max_candidates","disposal","supplier_payment_days"}<=set(raw)<={"source","minimum_cash","max_candidates","disposal","supplier_payment_days","lot_costing","manufacturing_costing","document_finance"},"Política econômica incompleta")
+    require(isinstance(raw,dict) and {"source","minimum_cash","max_candidates","disposal","supplier_payment_days"}<=set(raw)<={"source","minimum_cash","max_candidates","disposal","supplier_payment_days","lot_costing","manufacturing_costing","document_finance","supplier_payable_unit_amounts"},"Política econômica incompleta")
     source=text(raw["source"],"Origem da política econômica")
     limit=raw["max_candidates"]
     require(type(limit) is int and 4<=limit<=MAX_CANDIDATES,"Limite de candidatos inválido")
@@ -47,9 +47,16 @@ def clean_policy(snapshot,raw,cash_policy=None):
     for sku,rows in raw["supplier_payment_days"].items():
         require(isinstance(rows,dict),"Condições de fornecedor inválidas")
         terms[sku]={k:cashflow.term(v,"Prazo cotação") for k,v in rows.items()}
+    payable_quotes={}
+    if "supplier_payable_unit_amounts" in raw:
+        v=raw["supplier_payable_unit_amounts"]
+        require(isinstance(v,dict) and set(v)==set(terms),"Valores a pagar devem cobrir todas as cotações")
+        for sku,rows in v.items():
+            require(isinstance(rows,dict) and set(rows)==set(terms[sku]),"Valor a pagar por cotação incompleto")
+            payable_quotes[sku]={k:qty(amount,"Valor a pagar por UM da cotação") for k,amount in rows.items()}
     lots=lot_costing.clean(snapshot,raw.get("lot_costing"))
     manufacturing=manufacturing_costing.clean(snapshot,raw.get("manufacturing_costing"),lots)
-    return {"source":source,"limit":limit,"floor":floor,"disposal":disposal,"terms":terms,"lot_costing":lots,"manufacturing_costing":manufacturing,"document_finance":docs.clean(snapshot,raw.get("document_finance"),manufacturing,cash_policy)}
+    return {"source":source,"limit":limit,"floor":floor,"disposal":disposal,"terms":terms,"payable_quotes":payable_quotes,"lot_costing":lots,"manufacturing_costing":manufacturing,"document_finance":docs.clean(snapshot,raw.get("document_finance"),manufacturing,cash_policy)}
 
 def disposal_events(screen,policy):
     events=[]
@@ -80,17 +87,31 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
     cash=cashflow.cash_scenario(snapshot,screen,params,cash_policy,new_purchase_terms=terms,extra_outflows=outflows,document_terms=document_terms)
     carry=financial_advanced.evaluate_screen(screen,params,advanced)
     new=ZERO
+    acquisition=ZERO
     missing_new=[]
+    missing_acquisition=[]
     for x in screen["purchase_scenario"]:
         if not x["included"]:
             continue
         sku=x["sku"]
-        price=choices[sku]["unit_cost"] if sku in choices else params.get(sku,{}).get("purchase_unit_cost")
+        p=params.get(sku,{})
+        quote=terms.get(sku)
+        price=quote["unit_cost"] if quote is not None else p.get("purchase_unit_cost")
+        payable=quote.get("payable_unit_amount",price) if quote is not None else p.get("purchase_payable_unit_amount",price)
         if price is None:
+            missing_acquisition.append(sku)
+        else:
+            acquisition+=x["quantity"]*price
+        if payable is None:
             missing_new.append(sku)
         else:
-            new+=x["quantity"]*price
-    negotiated=metrics["negotiated_purchase"]["value"] if document_terms is None else sum((docs.money(x["quantity"]*docs.purchase(document_terms,x)["rate"]) for x in screen["conditional_receipts"]),ZERO)
+            new+=x["quantity"]*payable
+    negotiated_acquisition=metrics["negotiated_purchase"]["value"] if document_terms is None else sum((docs.money(x["quantity"]*docs.purchase(document_terms,x)["rate"]) for x in screen["conditional_receipts"]),ZERO)
+    if document_terms is None:
+        pay_params={sku:{**p,**({"purchase_unit_cost":p["purchase_payable_unit_amount"]} if "purchase_payable_unit_amount" in p else {})} for sku,p in params.items()}
+        negotiated=financial.value_amounts(financial.amounts(screen["conditional_receipts"]),pay_params,("purchase_unit_cost",))["value"]
+    else:
+        negotiated=sum((docs.money(x["quantity"]*docs.purchase(document_terms,x)["payable_rate"]) for x in screen["conditional_receipts"]),ZERO)
     # Confirmed orders are identical in all candidates and stay in cash;
     # procurement axis is the incremental included new + negotiated balance.
     vals={"purchase_commitment":None if missing_new or negotiated is None else new+negotiated,
@@ -116,6 +137,8 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
         vals["forecast_gross_margin"]=manufacturing["summary"]["forecast_sales"]["gross_margin"]
         if not manufacturing["complete"]:
             reasons.append({"type":"manufacturing_cost_incomplete","missing":manufacturing["missing"]})
+    if missing_acquisition or negotiated_acquisition is None:
+        reasons.append({"type":"purchase_acquisition_value_missing","skus":sorted(set(missing_acquisition))})
     if missing_disposal:
         reasons.append({"type":"missing_disposal_cost","skus":missing_disposal})
     if not cash["primary_complete"] or cash_policy["opening_cash"] is None:
@@ -137,6 +160,9 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
             reasons.append({"type":"supplier_capacity","sku":sku,"required":target[sku],"maximum":x["capacity"]})
     return {"axes":vals,"eligible":not reasons,"reasons":reasons,"min_cash":minimum,
             "cash":cash,"new_purchase_commitment":None if missing_new else new,"negotiated_commitment":negotiated,
+            "purchase_acquisition_bridge":{"new_acquisition":None if missing_acquisition else acquisition,"new_payable":None if missing_new else new,
+                "new_difference":None if missing_new or missing_acquisition else new-acquisition,"negotiated_acquisition":negotiated_acquisition,"negotiated_payable":negotiated,
+                "negotiated_difference":None if negotiated is None or negotiated_acquisition is None else negotiated-negotiated_acquisition},
             "expiry_by_sku":expiry,"disposal_events":outflows,"missing_disposal":missing_disposal,
             "ending_stock_value":metrics["ending_stock"]["value"],"ending_backlog":screen["inventory"][-1]["commercial_backlog"],
             "blocked_fixed":sorted(x["id"] for x in screen["orders"] if x["origin"]!="proposed" and x["status"]=="blocked"),
@@ -199,7 +225,8 @@ def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=
             continue
         for k in ("production","planned_production","confirmed_receipts","pending_purchases","purchase_requests","demand","stock","bom","commercial_service"):
             require(snap["data"].get(k)==d["snapshot"]["data"].get(k),"Carteira ou base alterada: "+k)
-        terms={sku:{"unit_cost":x["unit_cost"],"purchase_days":policy["terms"][sku][x["id"]],"source":x["policy"]["source"]} for sku,x in choices.items()}
+        terms={sku:{"unit_cost":x["unit_cost"],"purchase_days":policy["terms"][sku][x["id"]],"source":x["policy"]["source"],
+                    **({"payable_unit_amount":policy["payable_quotes"][sku][x["id"]]} if sku in policy["payable_quotes"] else {})} for sku,x in choices.items()}
         for tid,moves in transfers:
             altered=transfer.replay_snapshot(d["snapshot"],moves)
             if policy["manufacturing_costing"] is not None:
@@ -220,6 +247,7 @@ def evaluate(profile,database,finance,policy_raw,supplier_raw=None,transfer_raw=
                            "Custeio por lote opcional usa valor de origem e cotação apenas para novas compras; substitui eixo de baixa padrão na fronteira, não recalcula margem de produção.",
                            "Descarte hipotético no vencimento projetado; saldo final e exclusões iniciais não são baixa. Vencimento na origem excluída não projetado.",
                            "Caixa operacional parcial usa prazos homologados, pagamentos de transferência/descarte e títulos de abertura; previsão não financia restrição de caixa.",
+                           "Compromisso de compras usa valor financeiro informado (ou custo de aquisição como premissa anterior); ponte separa valor de aquisição, valor a pagar e diferença. Não apura créditos, tributos ou sua realização.",
                            "Piso diário no horizonte; cauda de pagamentos exibida, sem garantia de liquidez pós-horizonte. Estoque de segurança não é reserva física.",
                            "Não comprar é a política sem compras novas, não autorização de cancelar carteira existente. Atendimento não é faturamento confirmado."]}
 

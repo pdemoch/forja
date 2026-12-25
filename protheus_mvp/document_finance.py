@@ -45,8 +45,10 @@ def clean(snapshot,raw,manufacturing,cash):
     pv={}
     for ref,x in raw["purchases"].items():
         row=purchases[ref]
-        require(isinstance(x,dict) and set(x)=={"sku","unit","unit_cost","installments","source"} and x["sku"]==row["sku"] and x["unit"]==data["products"][row["sku"]]["unit"],"PC/UM divergente: "+ref)
-        pc[ref]={"sku":row["sku"],"quantity":row["quantity"],"rate":qty(x["unit_cost"],"Custo líquido por UM do PC"),"installments":installments(x["installments"]),"source":text(x["source"],"Fonte PC")}
+        require(isinstance(x,dict) and {"sku","unit","unit_cost","installments","source"}<=set(x)<={"sku","unit","unit_cost","installments","source","payable_unit_amount"} and x["sku"]==row["sku"] and x["unit"]==data["products"][row["sku"]]["unit"],"PC/UM divergente: "+ref)
+        rate=qty(x["unit_cost"],"Custo de aquisição por UM do PC")
+        payable=qty(x["payable_unit_amount"],"Valor a pagar por UM do PC") if "payable_unit_amount" in x else rate
+        pc[ref]={"sku":row["sku"],"quantity":row["quantity"],"rate":rate,"payable_rate":payable,"installments":installments(x["installments"]),"source":text(x["source"],"Fonte PC")}
     for ref,x in raw["sales"].items():
         row=sales[ref]
         require(isinstance(x,dict) and set(x)=={"sku","unit","installments","source"} and x["sku"]==row["sku"] and x["unit"]==data["products"][row["sku"]]["unit"],"PV/UM divergente: "+ref)
@@ -92,7 +94,7 @@ def validate_allocations(terms,rows):
         require(allocated[ref]<=p["quantity"],"Alocação excede saldo documental: "+ref)
 
 def events(kind,row,p,when,direction):
-    amount=money(row["quantity"]*p["rate"])
+    amount=money(row["quantity"]*(p.get("payable_rate",p["rate"]) if direction=="out" else p["rate"]))
     remaining=amount
     result=[]
     # Allocate by cumulative percentages to conserve cents and never generate

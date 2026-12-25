@@ -167,6 +167,8 @@ def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_ou
             return
         p=policy["items"].get(sku,{})
         rates=p if rate_from_policy else params.get(sku,{})
+        if rate_field=="purchase_unit_cost" and "purchase_payable_unit_amount" in rates:
+            rate_field="purchase_payable_unit_amount"
         absent=[]
         if rate_field not in rates:
             absent.append(rate_field)
@@ -207,7 +209,7 @@ def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_ou
             else:
                 due=(date.fromisoformat(r["conditional_arrival"])+timedelta(days=term(override["purchase_days"],"Prazo da cotação"))).isoformat()
                 events.append({"id":r["id"],"sku":r["sku"],"kind":"new_purchase","date":due,"operational_date":r["conditional_arrival"],"direction":"out",
-                               "quantity":r["quantity"],"amount":r["quantity"]*qty(override["unit_cost"],"Custo da cotação"),"source":text(override["source"],"Cotação")})
+                               "quantity":r["quantity"],"amount":r["quantity"]*qty(override.get("payable_unit_amount",override["unit_cost"]),"Valor financeiro da cotação"),"source":text(override["source"],"Cotação")})
     seen_extra=set()
     for r in extra_outflows:
         require(set(r)=={"id","sku","kind","date","operational_date","direction","quantity","amount","source"} and r["kind"]=="expiry_disposal" and r["direction"]=="out","Despesa incremental inválida")

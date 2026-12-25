@@ -20,7 +20,7 @@ METRICS={
     "ending_stock":"Estoque elegível projetado no fim",
     "average_stock":"Estoque elegível médio projetado",
 }
-FIELDS=("stock_unit_cost","purchase_unit_cost","sale_net_price","variable_unit_cost")
+FIELDS=("stock_unit_cost","purchase_unit_cost","sale_net_price","variable_unit_cost","purchase_payable_unit_amount")
 CATEGORIES=("purchase","production","inventory","service")
 
 def read_inputs(path,snapshot):
