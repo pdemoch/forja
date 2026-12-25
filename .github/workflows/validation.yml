@@ -1,0 +1,38 @@
+name: FORJA - deterministic validation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: protheus_mvp
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate engines and HTTP contracts
+        run: python -B validate_all.py --log ci-validation.log
+      - name: Report regression failures
+        if: always()
+        run: |
+          if (Test-Path ci-validation.log) {
+            Select-String -Path ci-validation.log -Pattern '^FAIL:','^ERROR:','^Ran [0-9]+ tests','^FAILED','^RESULTADO','etapas passaram' -Context 0,12
+          }
+      - name: Preserve full synthetic validation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forja-validation
+          path: protheus_mvp/ci-validation.log
+          if-no-files-found: warn
+          retention-days: 7
