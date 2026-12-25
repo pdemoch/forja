@@ -42,3 +42,6 @@ ECONOMIC_PORTFOLIO.md: até 36 combinações na demo de cada Alfa/Beta; preço/t
 
 ## Valoração projetada de lotes
 LOT_COSTING.md: custo de abertura por lote, novas compras por cotação, carteira por referência, transferência mantém origem, produção por referência de saída boa; conservação monetária e quantidades conciliadas, falta de custo impede fronteira. 8 testes previstos. Não confundir consumo, vencimento e caixa; custeio real de OP e margem por pedido pendentes.
+
+## Custeio industrial multinível
+MANUFACTURING_COSTING.md: trilha de consumo por OP, FEFO/FIFO, custo propagado do PI ao PA, WIP das OPs simuladas, margem bruta por pedido, precisão em centavos, conservação e custos ausentes. 8 testes previstos, execução pendente. Não substitui contabilidade real.

@@ -183,6 +183,10 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
     backlog = {sku:ZERO for sku in stock}
     used = defaultdict(lambda:ZERO)
     inventory = []
+    material_issues=[]
+    trace_cost=data.get("manufacturing_cost_trace",False)
+    if trace_cost:
+        require(service is not None,"Custeio de fabricação exige atendimento por item")
     for d in days:
         # Daily assumption: scheduled receipts are available before demands
         # and starts on the same day; no intraday sequencing is asserted.
@@ -249,6 +253,8 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
                 results[job["id"]] = {"status":"blocked","reasons":reasons}
                 continue
             for sku,amount in required.items():
+                if trace_cost:
+                    material_issues.append({"op":job["id"],"sku":sku,"quantity":amount,"date":d})
                 if sku in lot_pools:
                     require(lot_pools[sku].take(amount,d,job["id"])==amount,"Consumo de OP não reconciliado")
                     stock[sku]=lot_pools[sku].stock()
@@ -281,6 +287,7 @@ def screen(snapshot, planning, routes, calendar, include_proposed_purchases=Fals
             "purchase_scenario":purchase_scenario,"conditional_receipts":list(data.get("conditional_receipts",[])),"capacity":capacity,"inventory":inventory,
             **({"lot_events":{sku:pool.events for sku,pool in lot_pools.items()},"lot_opening_exclusions":data["lot_control"]["exclusions"],"lot_ending":{sku:[dict(x) for x in pool.lots if x["remaining"]] for sku,pool in lot_pools.items()}} if lot_pools else {}),
             **({"commercial_service":service.report()} if service is not None else {}),
+            **({"material_issues":material_issues} if trace_cost else {}),
             **({"transfer_receipts":list(data["transfer_receipts"]),"transfer_assumption":True} if data.get("transfer_receipts") else {}),
             **({"timing_mode":"hourly","shift_source":"explicit_dated_windows"} if hourly_mode else {}),
             "limitations":["Triagem de datas fixas: não reprograma OPs bloqueadas.",
