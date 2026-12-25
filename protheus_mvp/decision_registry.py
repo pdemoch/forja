@@ -68,10 +68,11 @@ class Decisions:
         state=Registry(self.root,self.company).status()
         require(state["active"] is not None and state["active"]["id"]==version and state["integrity_ok"] and not state["stale"],"Versão operacional mudou, está inválida ou desatualizada")
         require(engine==engine_hash()==state["active"]["metadata"]["engine_sha256"],"Motor alterado; sincronize e calcule novamente")
-    def publish(self,user,password,finance,policy,suppliers=None,transfers=None):
+    def publish(self,user,password,finance,policy,suppliers=None,transfers=None,expected_version=None):
         actor=self.access.authenticate(user,password,self.company,CREATE_ROLES)
         w=load(self.root,self.company)
         version=w["version"]
+        require(expected_version is None or expected_version==version,"Premissas pertencem a outra versão operacional")
         engine=engine_hash()
         inputs=json.loads(canonical({"finance":finance,"policy":policy,"suppliers":suppliers,"transfers":transfers}))
         report=compact(economic(w,inputs["finance"],inputs["policy"],inputs["suppliers"],inputs["transfers"]))
