@@ -39,8 +39,14 @@ class StressTests(unittest.TestCase):
         b,r=build_demo("empresa_b",self.root/"b2.sqlite")
         s,p,_=alter(b["snapshot"],b["analysis"]["original_plan"],clean(b,r)[1][1])
         def effective(rows):
-            return [(x["sku"],x["due"],x["orders"],x["quantity"]) for x in rows]
+            # Compare the complete multiset of effective demand rows. Normalization
+            # sorts JSON records, whereas stress replay sorts by SKU/date.
+            # Sorting preserves duplicates, quantities and dates (no set/dict loss).
+            return sorted((x["sku"],x["due"],x["orders"],x["quantity"]) for x in rows)
         self.assertEqual(effective(s["data"]["demand"]),effective(b["snapshot"]["data"]["demand"]))
+        self.assertEqual(s["data"]["sales"],b["snapshot"]["data"]["sales"])
+        self.assertNotEqual(s["data"]["forecast"],b["snapshot"]["data"]["forecast"])
+        self.assertTrue(all(x["quantity"]==x["orders"] for x in s["data"]["demand"]))
     def test_unknown_order_and_negative_shock(self):
         r=copy.deepcopy(self.raw)
         r["shocks"][0]["confirmed_delay_days"]={"BAD":7}
