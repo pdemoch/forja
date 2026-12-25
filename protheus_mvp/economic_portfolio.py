@@ -74,8 +74,8 @@ def disposal_events(screen,policy):
                            "operational_date":e["date"],"direction":"out","quantity":e["quantity"],"amount":e["quantity"]*p["unit_cost"],"source":p["source"]})
     return events,sorted(missing)
 
-def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,terms):
-    metrics=financial.scenario_metrics(screen,screen["conditional_receipts"],params)
+def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,terms,recovery=None):
+    metrics=financial.scenario_metrics(screen,screen["conditional_receipts"],params,recovery)
     fulfilled=cashflow.fulfillments(snapshot,screen)
     contribution={}
     for name in ("firm_sales","forecast_sales"):
@@ -84,7 +84,7 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
     book=financial.value_amounts(expiry,params,("stock_unit_cost",))
     outflows,missing_disposal=disposal_events(screen,policy["disposal"])
     document_terms=policy.get("document_finance")
-    cash=cashflow.cash_scenario(snapshot,screen,params,cash_policy,new_purchase_terms=terms,extra_outflows=outflows,document_terms=document_terms)
+    cash=cashflow.cash_scenario(snapshot,screen,params,cash_policy,new_purchase_terms=terms,extra_outflows=outflows,document_terms=document_terms,recovery=recovery)
     carry=financial_advanced.evaluate_screen(screen,params,advanced)
     new=ZERO
     acquisition=ZERO
@@ -123,13 +123,13 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
     reasons=[]
     lot_values=None
     if policy.get("lot_costing") is not None:
-        lot_values=lot_costing.value(snapshot,screen,params,policy["lot_costing"],terms,document_terms)
+        lot_values=lot_costing.value(snapshot,screen,params,policy["lot_costing"],terms,document_terms,recovery)
         vals["expiry_lot_value"]=lot_values["values"]["expired"]
         if not lot_values["complete"]:
             reasons.append({"type":"lot_cost_incomplete","missing":lot_values["missing"]})
     manufacturing=None
     if policy.get("manufacturing_costing") is not None:
-        manufacturing=manufacturing_costing.evaluate(snapshot,screen,params,policy["manufacturing_costing"],policy["lot_costing"],terms,document_terms)
+        manufacturing=manufacturing_costing.evaluate(snapshot,screen,params,policy["manufacturing_costing"],policy["lot_costing"],terms,document_terms,recovery)
         vals["expiry_manufacturing_value"]=manufacturing["values"]["expiry"]
         if document_terms is not None:
             require(sum((x["amount"] for x in cash["events"] if x["kind"]=="firm_sales"),ZERO)==manufacturing["summary"]["firm_sales"]["revenue"],"Receita firme não concilia com parcelas de caixa")
@@ -137,6 +137,12 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
         vals["forecast_gross_margin"]=manufacturing["summary"]["forecast_sales"]["gross_margin"]
         if not manufacturing["complete"]:
             reasons.append({"type":"manufacturing_cost_incomplete","missing":manufacturing["missing"]})
+    if recovery is not None:
+        require(manufacturing is not None,"Recuperação econômica exige custeio industrial")
+        vals["recovery_scrap_value"]=recovery["scrap_value"]
+        vals["recovery_disposal_cost"]=recovery["disposal"]
+        # Conversion is already in recovered value or scrap, and in cash.
+        # Do not add it again to a loss metric.
     if missing_acquisition or negotiated_acquisition is None:
         reasons.append({"type":"purchase_acquisition_value_missing","skus":sorted(set(missing_acquisition))})
     if missing_disposal:
@@ -166,7 +172,7 @@ def financial_axes(snapshot,screen,params,cash_policy,advanced,policy,choices,te
             "expiry_by_sku":expiry,"disposal_events":outflows,"missing_disposal":missing_disposal,
             "ending_stock_value":metrics["ending_stock"]["value"],"ending_backlog":screen["inventory"][-1]["commercial_backlog"],
             "blocked_fixed":sorted(x["id"] for x in screen["orders"] if x["origin"]!="proposed" and x["status"]=="blocked"),
-            "screen":screen,**({"lot_costing":lot_values} if lot_values is not None else {}),**({"manufacturing_costing":manufacturing} if manufacturing is not None else {})}
+            "screen":screen,**({"recovery_finance":recovery} if recovery is not None else {}),**({"lot_costing":lot_values} if lot_values is not None else {}),**({"manufacturing_costing":manufacturing} if manufacturing is not None else {})}
 
 def dominates(a,b):
     if not a["eligible"] or not b["eligible"]:
@@ -180,6 +186,9 @@ def dominates(a,b):
     expiry_axis="expiry_manufacturing_value" if full else "expiry_lot_value" if traced else "expiry_reference"
     minimize=tuple(expiry_axis if k=="expiry_reference" else k for k in MINIMIZE)
     maximize=tuple({"firm_contribution":"firm_gross_margin","forecast_contribution":"forecast_gross_margin"}.get(k,k) if full else k for k in MAXIMIZE)
+    require(("recovery_scrap_value" in a["axes"])==("recovery_scrap_value" in b["axes"]),"Bases de recuperação incompatíveis")
+    if "recovery_scrap_value" in a["axes"]:
+        minimize+=("recovery_scrap_value","recovery_disposal_cost")
     pairs=[(a["axes"][k],b["axes"][k]) for k in minimize]+[(b["axes"][k],a["axes"][k]) for k in maximize]
     return all(x<=y for x,y in pairs) and (any(x<y for x,y in pairs) or set(a["blocked_fixed"])<set(b["blocked_fixed"]))
 

@@ -36,8 +36,8 @@ def clean(snapshot,raw):
         prod[sku]=rate(sku,x)
     return {"source":text(raw["source"],"Fonte da política"),"opening":opening,"production":prod}
 
-def value(snapshot,screen,params,policy,new_terms,document_terms=None):
-    require(not screen.get("recovery_actions"),"Recuperação de qualidade exige valoração financeira específica; use comparação de custo da recuperação")
+def value(snapshot,screen,params,policy,new_terms,document_terms=None,recovery=None):
+    require(not screen.get("recovery_actions") or recovery is not None,"Recuperação de qualidade exige valoração financeira específica")
     data=snapshot["data"]
     tracked=data["lot_control"]["policy"]
     first,last=snapshot["snapshot_date"],snapshot["horizon_end"]
@@ -64,6 +64,13 @@ def value(snapshot,screen,params,policy,new_terms,document_terms=None):
     require(screen.get("transfer_receipts",[])==data.get("transfer_receipts",[]),"Transferência divergente no custeio")
     for x in screen.get("transfer_receipts",[]):
         add(x["sku"],"transfer_receipts",x["id"],x["quantity"],x["due"],policy["opening"].get((x["sku"],x["source_lot"])))
+    if recovery is not None:
+        require(recovery["actions"]==screen.get("recovery_actions",[]),"Recuperação divergente no lote")
+        # Reference ledger preserves the old material rate only. Full conversion
+        # and cent-exact allocation belong to the industrial cost ledger.
+        for x in recovery["rows"]:
+            if x["quantity"]:
+                add(x["sku"],"recovery_receipts",x["id"],x["quantity"],x["due"],{"rate":x["source_rate"],"source":x["source"]})
     for x in screen["purchase_scenario"]:
         if x["included"]:
             sku=x["sku"]

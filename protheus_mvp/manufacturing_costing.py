@@ -73,8 +73,8 @@ def combine(values):
     values=list(values)
     return None if any(x is None for x in values) else sum(values,ZERO)
 
-def evaluate(snapshot,screen,params,policy,lot_policy,terms,document_terms=None):
-    require(not screen.get("recovery_actions"),"Recuperação de qualidade exige valoração financeira específica; use comparação de custo da recuperação")
+def evaluate(snapshot,screen,params,policy,lot_policy,terms,document_terms=None,recovery=None):
+    require(not screen.get("recovery_actions") or recovery is not None,"Recuperação de qualidade exige valoração financeira específica")
     data=snapshot["data"]
     first,last=snapshot["snapshot_date"],snapshot["horizon_end"]
     require("material_issues" in screen and "commercial_service" in screen,"Trilha de custeio ausente")
@@ -117,6 +117,14 @@ def evaluate(snapshot,screen,params,policy,lot_policy,terms,document_terms=None)
     for x in screen.get("transfer_receipts",[]):
         p=lot_policy["opening"].get((x["sku"],x["source_lot"]),{})
         schedule(x["sku"],"transfer_receipts",x["id"],x["quantity"],x["due"],p.get("rate"),p.get("source"))
+    recovery_layers={}
+    if recovery is not None:
+        require(recovery["actions"]==screen.get("recovery_actions",[]),"Recuperação divergente no custeio")
+        for x in recovery["rows"]:
+            if x["quantity"]:
+                ref="recovery_receipts/"+x["id"]
+                recovery_layers[x["sku"],ref]=x["recovered_value"]
+                schedule(x["sku"],"recovery_receipts",x["id"],x["quantity"],x["due"],ZERO,x["source"])
     for x in screen["purchase_scenario"]:
         if x["included"]:
             p,src=rate(x["sku"],"purchase_unit_cost")
@@ -172,7 +180,10 @@ def evaluate(snapshot,screen,params,policy,lot_policy,terms,document_terms=None)
     for day in screen["inventory"]:
         d=day["date"]
         for sku,ref,q,p,origin,src in receipts[d]:
-            entry(sku,ref,q,p,origin,d,src)
+            if (sku,ref) in recovery_layers:
+                book.add(sku,ref,q,recovery_layers[sku,ref],origin,d,src)
+            else:
+                entry(sku,ref,q,p,origin,d,src)
         for ref in finishing[d]:
             x=jobs[ref]
             require(ref in production,"Recebimento de OP sem custeio anterior")
@@ -218,14 +229,17 @@ def evaluate(snapshot,screen,params,policy,lot_policy,terms,document_terms=None)
         require({x["id"]:x["remaining"] for x in rows}=={k:x["quantity"] for k,x in book.layers[sku].items() if x["quantity"]},"Saldo final FEFO divergente")
     ending=combine(x["value"] for rows in book.layers.values() for x in rows.values() if x["quantity"])
     opening=combine(x["value"] for x in book.moves if x["type"]=="opening")
-    external=combine(x["value"] for x in book.moves if x["type"]=="receipt" and x["origin"]!="production")
+    external=combine(x["value"] for x in book.moves if x["type"]=="receipt" and x["origin"] not in ("production","recovery_receipts"))
     conversion=combine(x["conversion"] for x in production.values())
     wip=combine(x["opening_wip"] for x in production.values())
     ending_wip=combine(x["total"] for x in production.values() if x["status"]=="ending_wip")
     cogs=combine(x["cost"] for x in sales_rows)
     expiry=combine(expiry_values)
-    left=combine((opening,external,conversion,wip))
-    right=combine((cogs,expiry,ending,ending_wip))
+    recovery_input=ZERO if recovery is None else recovery["input_value"]
+    recovery_conversion=ZERO if recovery is None else recovery["conversion"]
+    recovery_scrap=ZERO if recovery is None else recovery["scrap_value"]
+    left=combine((opening,external,conversion,wip,recovery_input,recovery_conversion))
+    right=combine((cogs,expiry,ending,ending_wip,recovery_scrap))
     if left is not None and right is not None:
         require(left==right,"Conservação industrial monetária falhou")
     summaries={}
@@ -234,7 +248,7 @@ def evaluate(snapshot,screen,params,policy,lot_policy,terms,document_terms=None)
         summaries[kind]={k:combine(x[k] for x in rows) for k in ("revenue","cost","gross_margin")}
     complete=not missing and left is not None and right is not None and all(x["gross_margin"] is not None for x in sales_rows)
     return {"complete":complete,"missing":missing,"orders":list(production.values()),"sales":sales_rows,"summary":summaries,"moves":book.moves,
-            "values":{"opening":opening,"external_receipts":external,"conversion":conversion,"opening_wip_executed":wip,"ending_wip":ending_wip,"cogs":cogs,"expiry":expiry,"ending_stock":ending,"left":left,"right":right},
+            "values":{"opening":opening,"external_receipts":external,"conversion":conversion,"opening_wip_executed":wip,"ending_wip":ending_wip,"cogs":cogs,"expiry":expiry,"ending_stock":ending,"left":left,"right":right,**({"recovery_input":recovery_input,"recovery_conversion":recovery_conversion,"recovery_scrap":recovery_scrap} if recovery is not None else {})},
             "limitations":["Valoração projetada FEFO/FIFO; custo de PC existente por SKU, não documento. Conversão restante por unidade iniciada + fixo por OP, sem overhead real.",
                            "WIP inicial somente OPs simuladas que passam; OP bloqueada não valorizada neste balanço. Frete/descarte separados. Margem bruta projetada, não lucro ou faturamento.",
                            "Preço líquido por item para pedidos firmes; previsão usa referência SKU. Não altera caixa, que ainda usa preço/termo por SKU."]}

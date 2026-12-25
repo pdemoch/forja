@@ -157,8 +157,8 @@ def fulfillments(snapshot,screen):
     require(expected==date.fromisoformat(last)+ONE,"Horizonte incompleto")
     return output
 
-def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_outflows=(),document_terms=None):
-    require(not screen.get("recovery_actions"),"Recuperação de qualidade exige valoração financeira específica; use comparação de custo da recuperação")
+def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_outflows=(),document_terms=None,recovery=None):
+    require(not screen.get("recovery_actions") or recovery is not None,"Recuperação de qualidade exige valoração financeira específica")
     first,last=snapshot["snapshot_date"],snapshot["horizon_end"]
     events=[]
     missing=[]
@@ -210,6 +210,9 @@ def cash_scenario(snapshot,screen,params,policy,new_purchase_terms=None,extra_ou
                 due=(date.fromisoformat(r["conditional_arrival"])+timedelta(days=term(override["purchase_days"],"Prazo da cotação"))).isoformat()
                 events.append({"id":r["id"],"sku":r["sku"],"kind":"new_purchase","date":due,"operational_date":r["conditional_arrival"],"direction":"out",
                                "quantity":r["quantity"],"amount":r["quantity"]*qty(override.get("payable_unit_amount",override["unit_cost"]),"Valor financeiro da cotação"),"source":text(override["source"],"Cotação")})
+    if recovery is not None:
+        require(recovery["actions"]==screen.get("recovery_actions",[]),"Recuperação divergente no caixa")
+        events.extend(recovery["cash_events"])
     seen_extra=set()
     for r in extra_outflows:
         require(set(r)=={"id","sku","kind","date","operational_date","direction","quantity","amount","source"} and r["kind"]=="expiry_disposal" and r["direction"]=="out","Despesa incremental inválida")

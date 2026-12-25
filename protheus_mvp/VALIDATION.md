@@ -13,3 +13,5 @@ Commit testado 7577246: duas execuções de validate_all.py, suíte de 354 teste
 25/12/2026 — [ACQUISITION_VALUE.md](protheus_mvp/ACQUISITION_VALUE.md): custo de aquisição separado de valor a pagar, por PC, SKU e cotação, com ponte financeira e preservação de custeio/margem. Não apura tributos nem realiza créditos fiscais. 6 testes novos previstos (368 acumulados), execução pendente. Demo no executor acumulado. Conciliação fiscal anterior e correção de ordenação ainda aguardam reteste.
 
 25/12/2026 — [DECISION_REGISTRY.md](protheus_mvp/DECISION_REGISTRY.md): proposta econômica calculada e versionada, parâmetros arquivados, SHA256, autorização por empresa/papel, revisão humana segregada e gate de versão/viabilidade/fronteira. Sem execução ERP, assinatura externa ou segurança web. 5 testes novos previstos, 373 acumulados; execução pendente. Demo no executor acumulado.
+
+25/12/2026 — RECOVERY_FINANCE.md: custeio de recuperação, valor de origem, refugo, conversão, caixa incremental e fronteira econômica isolada, sem combinar transferências/cotações; 5 testes previstos (378 acumulados), sem execução. Não é contabilização nem liberação de qualidade.

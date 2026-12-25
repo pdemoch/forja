@@ -84,8 +84,8 @@ def amounts(rows):
         out[row["sku"]]+=row["quantity"]
     return dict(out)
 
-def scenario_metrics(screen,allocations,params):
-    require(not screen.get("recovery_actions"),"Recuperação de qualidade exige valoração financeira específica; use comparação de custo da recuperação")
+def scenario_metrics(screen,allocations,params,recovery=None):
+    require(not screen.get("recovery_actions") or recovery is not None,"Recuperação de qualidade exige valoração financeira específica")
     days=screen["inventory"]
     require(bool(days),"Cenário sem projeção de estoque")
     end=days[-1]
