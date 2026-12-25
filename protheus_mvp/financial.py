@@ -9,6 +9,7 @@ from normalizer import ROOT, ConfigurationError, require, qty, text
 import financial_advanced
 import cashflow
 import surplus
+import industrial_losses
 
 ZERO=Decimal(0)
 METRICS={
@@ -129,6 +130,7 @@ def evaluate_financial(data,raw):
     stock=snapshot["data"]["stock"]
     return {"company_id":snapshot["company_id"],"as_of":snapshot["snapshot_date"],"horizon_end":snapshot["horizon_end"],"currency":"BRL","synthetic":inputs["synthetic"],
             "actual_recorded":historical,
+            "industrial_loss_audit":industrial_losses.evaluate(data,raw.get("industrial_losses")),
             "advanced":financial_advanced.evaluate(data,params,raw.get("advanced")),
             "cashflow":cashflow.evaluate(data,params,raw.get("cashflow")),
             "surplus":surplus.evaluate(data,params,raw.get("advanced"),raw.get("surplus_options")),
@@ -164,6 +166,8 @@ def show(r):
     print("PARÂMETROS FICTÍCIOS" if r["synthetic"] else "Parâmetros informados; exigem homologação")
     actual=r["actual_recorded"]
     print("Perdas históricas registradas:",money(actual["total"]) if actual is not None else "Não informadas — não significa zero")
+    if r.get("industrial_loss_audit") is not None:
+        industrial_losses.show(r["industrial_loss_audit"])
     print("Estoque elegível atual:",money(r["current_eligible_stock"]["value"]))
     print("Estoque excluído atual:",money(r["current_excluded_stock"]["value"]))
     for case,values in r["scenarios"].items():

@@ -48,3 +48,6 @@ MANUFACTURING_COSTING.md: trilha de consumo por OP, FEFO/FIFO, custo propagado d
 
 ## Financeiro por documento
 DOCUMENT_FINANCE.md: PC/PV por item com parcelas, preço de PC original, receita firme conciliada com caixa e custo industrial, título anterior único, saldo não faturado declarado, centavos e limite de alocação. Oito novos testes previstos; não executados. Integração fiscal automática pendente.
+
+## Perdas industriais históricas
+INDUSTRIAL_LOSSES.md: OP encerrada conciliada, saída boa, primeira passagem, refugo e retrabalho, custo líquido observado informado versus padrão histórico; variância de quantidade/preço/conversão e despesas adicionais segregadas, cenários favoráveis/desfavoráveis, duplicidade de evidência, cobertura e integridade. 9 testes previstos; execução pendente. Não afirma perda contábil, evitabilidade nem ROI realizado.

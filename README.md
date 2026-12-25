@@ -58,3 +58,5 @@ Validação b178191: 273 testes OK (30,491 s), economic_demo all e Alfa sem caix
 Validação 13505dc: 281 testes OK em 31,990 s e lot_cost_demo all (72 cenários). Nova entrega [MANUFACTURING_COSTING.md](protheus_mvp/MANUFACTURING_COSTING.md), demo python -B manufacturing_cost_demo.py all, 289 testes previstos, ainda não executados. Custeio multinível e margem por item projetados; não contabilidade real.
 
 Validação 6aba132: 289 testes OK em 25,964 s; manufacturing_cost_demo all (72 cenários). Nova entrega [DOCUMENT_FINANCE.md](protheus_mvp/DOCUMENT_FINANCE.md), demo python -B document_finance_demo.py all; 297 testes previstos, não executados. Preço e parcelas por documento, conciliação de receita firme projetada e caixa; não é conciliação fiscal automática.
+
+Validação be88312: 297 testes OK em 24,979 s e document_finance_demo all (72 cenários). Nova entrega [INDUSTRIAL_LOSSES.md](protheus_mvp/INDUSTRIAL_LOSSES.md), demo python -B industrial_loss_demo.py all; 306 testes previstos, ainda não executados. Auditoria de desvios históricos, não ROI realizado nem extração contábil automática.
